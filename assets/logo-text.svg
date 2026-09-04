@@ -22,14 +22,5 @@
     font-size="26"
     font-weight="700"
     letter-spacing="-0.04em"
-  >Well Insight</text>
-  <text
-    x="76"
-    y="58"
-    fill="#64748b"
-    font-family="IBM Plex Mono, ui-monospace, monospace"
-    font-size="11"
-    font-weight="600"
-    letter-spacing="0.18em"
-  >UI LIBRARY</text>
+  >Well Insight UI</text>
 </svg>
