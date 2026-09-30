@@ -1,15 +1,33 @@
 <script setup lang="ts">
-import { MCarousel } from 'morya-ui'
+import { MCarousel, MCarouselItem } from 'morya-ui'
 
-const value = ['A', 'B', 'C']
+const slides = ['01', '02', '03', '04']
 </script>
 
 <template>
-  <MCarousel :value="value" autoplay :interval="4000" :show-arrows="false">
-    <template #item="{ item }">
-      <div style="padding:1.5rem;text-align:center;background:var(--m-color-surface-muted, #f3f4f6);border-radius:var(--m-radius-md)">
-        {{ item }}
+  <MCarousel
+    autoplay
+    :interval="4000"
+    show-arrow
+    style="height: 160px"
+  >
+    <MCarouselItem
+      v-for="slide in slides"
+      :key="slide"
+    >
+      <div
+        style="
+          align-items: center;
+          background: var(--m-color-surface-muted, #f3f4f6);
+          border-radius: var(--m-radius-md);
+          display: flex;
+          font-size: 2rem;
+          height: 100%;
+          justify-content: center;
+        "
+      >
+        {{ slide }}
       </div>
-    </template>
+    </MCarouselItem>
   </MCarousel>
 </template>
