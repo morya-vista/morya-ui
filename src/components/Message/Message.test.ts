@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { message, messageState, resetMessageService } from './message'
+import { pauseMessageLife, resumeMessageLife } from './messageState'
 
 describe('message API', () => {
   afterEach(() => {
@@ -97,6 +98,20 @@ describe('message API', () => {
     expect(messageState.items).toHaveLength(1)
     node!.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
     await vi.advanceTimersByTimeAsync(1000)
+    expect(messageState.items).toHaveLength(0)
+  })
+
+  it('does not resume a cleared paused message', async () => {
+    vi.useFakeTimers()
+    const handle = message.info({ content: 'Paused', life: 1000 })
+    pauseMessageLife(handle.id)
+    message.closeAll()
+
+    const onExpire = vi.fn()
+    resumeMessageLife(handle.id, onExpire)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(onExpire).not.toHaveBeenCalled()
     expect(messageState.items).toHaveLength(0)
   })
 

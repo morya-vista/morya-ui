@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { resetToastService, toast, toastState } from './toast'
 import MToast from './Toast.vue'
+import { pauseToastLife, resumeToastLife } from './toastState'
 
 describe('muToast', () => {
   afterEach(() => {
@@ -107,6 +108,20 @@ describe('toast API', () => {
     expect(toastState.messages).toHaveLength(1)
     node!.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
     await vi.advanceTimersByTimeAsync(1000)
+    expect(toastState.messages).toHaveLength(0)
+  })
+
+  it('does not resume a cleared paused toast', async () => {
+    vi.useFakeTimers()
+    const handle = toast.info({ summary: 'Paused', life: 1000 })
+    pauseToastLife(handle.id)
+    toast.clear()
+
+    const onExpire = vi.fn()
+    resumeToastLife(handle.id, onExpire)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(onExpire).not.toHaveBeenCalled()
     expect(toastState.messages).toHaveLength(0)
   })
 

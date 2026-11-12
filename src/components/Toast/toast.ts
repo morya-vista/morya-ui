@@ -19,8 +19,7 @@ import {
   scheduleToastLife,
   setToastAutoHost,
   setToastCloseCallback,
-  toastAutoHost,
-  toastManualHostCount,
+  toastHostRegistry,
   toastState,
 } from './toastState'
 
@@ -37,7 +36,7 @@ const AutoToastHost = defineComponent({
 
 function ensureHost() {
   if (typeof document === 'undefined') return
-  if (toastManualHostCount > 0 || toastAutoHost) return
+  if (toastHostRegistry.manualHostCount > 0 || toastHostRegistry.autoHost) return
   setToastAutoHost(mountOverlayHost(AutoToastHost, 'm-toast-host-root'))
 }
 

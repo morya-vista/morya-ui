@@ -8,8 +8,7 @@ import {
   closeAllMessageItems,
   closeMessageItem,
   findDuplicateMessage,
-  messageAutoHost,
-  messageManualHostCount,
+  messageHostRegistry,
   messageState,
   resetMessageHostRegistry,
   scheduleMessageLife,
@@ -29,7 +28,7 @@ const AutoMessageHost = defineComponent({
 
 function ensureHost() {
   if (typeof document === 'undefined') return
-  if (messageManualHostCount > 0 || messageAutoHost) return
+  if (messageHostRegistry.manualHostCount > 0 || messageHostRegistry.autoHost) return
   setMessageAutoHost(mountOverlayHost(AutoMessageHost, 'm-message-host-root'))
 }
 

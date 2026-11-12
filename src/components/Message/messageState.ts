@@ -16,35 +16,40 @@ export const messageState: Reactive<{
   dedupe: true,
 })
 
-export let messageAutoHost: OverlayHostHandle | null = null
-export let messageManualHostCount = 0
+export const messageHostRegistry: {
+  autoHost: OverlayHostHandle | null
+  manualHostCount: number
+} = {
+  autoHost: null,
+  manualHostCount: 0,
+}
 
 const lifeTimers = new Map<string | number, ReturnType<typeof setTimeout>>()
 const lifeRemaining = new Map<string | number, number>()
 const lifeStartedAt = new Map<string | number, number>()
 
 export function setMessageAutoHost(host: OverlayHostHandle | null) {
-  messageAutoHost = host
+  messageHostRegistry.autoHost = host
 }
 
 export function registerMessageManualHost() {
-  messageManualHostCount += 1
-  if (messageAutoHost) {
-    messageAutoHost.unmount()
-    messageAutoHost = null
+  messageHostRegistry.manualHostCount += 1
+  if (messageHostRegistry.autoHost) {
+    messageHostRegistry.autoHost.unmount()
+    messageHostRegistry.autoHost = null
   }
 }
 
 export function unregisterMessageManualHost() {
-  messageManualHostCount = Math.max(0, messageManualHostCount - 1)
+  messageHostRegistry.manualHostCount = Math.max(0, messageHostRegistry.manualHostCount - 1)
 }
 
 export function resetMessageHostRegistry() {
-  if (messageAutoHost) {
-    messageAutoHost.unmount()
-    messageAutoHost = null
+  if (messageHostRegistry.autoHost) {
+    messageHostRegistry.autoHost.unmount()
+    messageHostRegistry.autoHost = null
   }
-  messageManualHostCount = 0
+  messageHostRegistry.manualHostCount = 0
   messageState.placement = 'top'
   messageState.max = undefined
   messageState.dedupe = true
@@ -109,7 +114,8 @@ export function closeMessageItem(id?: string | number) {
 }
 
 export function closeAllMessageItems() {
-  for (const id of [...lifeTimers.keys()]) clearMessageLife(id)
+  const ids = new Set([...lifeTimers.keys(), ...lifeRemaining.keys()])
+  for (const id of ids) clearMessageLife(id)
   messageState.items = []
 }
 

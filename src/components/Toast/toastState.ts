@@ -16,35 +16,40 @@ export const toastState: Reactive<{
   dedupe: true,
 })
 
-export let toastAutoHost: OverlayHostHandle | null = null
-export let toastManualHostCount = 0
+export const toastHostRegistry: {
+  autoHost: OverlayHostHandle | null
+  manualHostCount: number
+} = {
+  autoHost: null,
+  manualHostCount: 0,
+}
 
 const lifeTimers = new Map<string | number, ReturnType<typeof setTimeout>>()
 const lifeRemaining = new Map<string | number, number>()
 const lifeStartedAt = new Map<string | number, number>()
 
 export function setToastAutoHost(host: OverlayHostHandle | null) {
-  toastAutoHost = host
+  toastHostRegistry.autoHost = host
 }
 
 export function registerToastManualHost() {
-  toastManualHostCount += 1
-  if (toastAutoHost) {
-    toastAutoHost.unmount()
-    toastAutoHost = null
+  toastHostRegistry.manualHostCount += 1
+  if (toastHostRegistry.autoHost) {
+    toastHostRegistry.autoHost.unmount()
+    toastHostRegistry.autoHost = null
   }
 }
 
 export function unregisterToastManualHost() {
-  toastManualHostCount = Math.max(0, toastManualHostCount - 1)
+  toastHostRegistry.manualHostCount = Math.max(0, toastHostRegistry.manualHostCount - 1)
 }
 
 export function resetToastHostRegistry() {
-  if (toastAutoHost) {
-    toastAutoHost.unmount()
-    toastAutoHost = null
+  if (toastHostRegistry.autoHost) {
+    toastHostRegistry.autoHost.unmount()
+    toastHostRegistry.autoHost = null
   }
-  toastManualHostCount = 0
+  toastHostRegistry.manualHostCount = 0
   toastState.position = 'top-right'
   toastState.max = undefined
   toastState.dedupe = true
@@ -110,7 +115,8 @@ export function closeToastItem(id?: string | number) {
 }
 
 export function clearToastItems() {
-  for (const id of [...lifeTimers.keys()]) clearToastLife(id)
+  const lifeIds = new Set([...lifeTimers.keys(), ...lifeRemaining.keys()])
+  for (const id of lifeIds) clearToastLife(id)
   const ids = toastState.messages.map((item) => item.id)
   toastState.messages = []
   for (const id of ids) runToastCloseCallback(id)
