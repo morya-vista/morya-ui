@@ -19,10 +19,10 @@
   "exports": {
     ".": {
       "types": "./dist/module.d.ts",
-      "import": "./dist/module.mjs"
+      "import": "./dist/module.js"
     }
   },
-  "main": "./dist/module.mjs",
+  "main": "./dist/module.js",
   "types": "./dist/module.d.ts",
   "files": [
     "README.md",
