@@ -1,15 +1,16 @@
 <script setup lang="ts">
 
-import type {FloatingOverlayPlacement} from '../../shared/overlayPlacement';
+import type { FloatingOverlayPlacement } from '../../shared/overlayPlacement'
 import type { SpeedDialItem, SpeedDialProps } from './types'
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useMConfig } from '../../shared/config'
 import { resolveMenuIcon, resolveMenuIconComponent } from '../../shared/menu'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
-import { computeFloatingOverlayStyle  } from '../../shared/overlayPlacement'
-import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
+import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
 import { useMId } from '../../shared/useMId'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -109,11 +110,6 @@ function arrowDelta(key: string): number | null {
 
 function onListKeydown(event: KeyboardEvent) {
   if (!props.modelValue) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    close(true)
-    return
-  }
   const delta = arrowDelta(event.key)
   if (delta !== null) {
     event.preventDefault()
@@ -180,12 +176,6 @@ function onViewportChange() {
   if (props.modelValue) updateListPosition()
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target) || list.value?.contains(target)) return
-  close()
-}
-
 function onDocumentFocusIn(event: FocusEvent) {
   const target = event.target as Node
   if (root.value?.contains(target) || list.value?.contains(target)) return
@@ -201,6 +191,13 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open: () => props.modelValue,
+  container: list,
+  anchor: root,
+  onDismiss: (reason) => close(reason === 'escape'),
+})
+
 watch(
   () => props.modelValue,
   (open) => {
@@ -210,11 +207,9 @@ watch(
         keyboard.moveFirst()
         focusActiveAction()
       })
-      document.addEventListener('click', onDocumentClick)
       document.addEventListener('focusin', onDocumentFocusIn)
     } else {
       keyboard.reset()
-      document.removeEventListener('click', onDocumentClick)
       document.removeEventListener('focusin', onDocumentFocusIn)
     }
   },
@@ -222,7 +217,6 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('focusin', onDocumentFocusIn)
 })
 </script>
@@ -237,7 +231,7 @@ onBeforeUnmount(() => {
           ref="list"
           class="m-speed-dial__list"
           :class="{ 'm-speed-dial__list--teleported': teleported }"
-          :style="teleported ? listStyle : undefined"
+          :style="[teleported ? listStyle : undefined, layerStyle]"
           role="menu"
           @keydown="onListKeydown"
         >

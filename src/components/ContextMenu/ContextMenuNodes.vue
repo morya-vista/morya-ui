@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from './types'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import FlyoutSubmenu from '../../shared/FlyoutSubmenu.vue'
 import { menuNodeKey, resolveMenuIcon, resolveMenuIconComponent } from '../../shared/menu'
 import MIcon from '../Icon/Icon.vue'
@@ -21,6 +21,7 @@ function clearHideTimer() {
 function scheduleClose() {
   clearHideTimer()
   hideTimer = setTimeout(() => {
+    hideTimer = undefined
     openIndex.value = null
     openAnchor.value = null
   }, 150)
@@ -56,6 +57,8 @@ function onSubmenuEnter() {
 function onSubmenuLeave() {
   scheduleClose()
 }
+
+onBeforeUnmount(clearHideTimer)
 </script>
 
 <template>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 
 import type { MegaMenuItem, MegaMenuProps } from './types'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useMConfig } from '../../shared/config'
 import { resolveMenuIcon, resolveMenuIconComponent } from '../../shared/menu'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
-import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
 import { useMotionTransition } from '../../theme/useMotionTransition'
 import MIcon from '../Icon/Icon.vue'
@@ -38,6 +39,7 @@ const { transitionName, transitionCss } = useMotionTransition({
 const locale = useMLocale()
 const openIndex = ref<number | null>(null)
 const root = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 const triggerEls = ref<(HTMLElement | null)[]>([])
 const panelStyle = ref<Record<string, string>>({})
 const teleportTarget = computed(() => resolveOverlayTeleport(props, config.value.appendTo))
@@ -82,18 +84,6 @@ function pick(item: MegaMenuItem) {
   emit('select', item)
 }
 
-function toggle(index: number, item: MegaMenuItem) {
-  if (item.disabled) return
-  topKeyboard.setActive(index)
-  if (!item.items?.length) {
-    pick(item)
-    closePanel()
-    return
-  }
-  openIndex.value = openIndex.value === index ? null : index
-  if (openIndex.value != null) void nextTick(() => updatePanelPosition())
-}
-
 const openLinks = computed<MegaMenuItem[]>(() =>
   openIndex.value != null ? (props.model[openIndex.value]?.items ?? []).flat() : [],
 )
@@ -109,6 +99,18 @@ const topKeyboard = useMenuKeyboard({
   },
 })
 
+function toggle(index: number, item: MegaMenuItem) {
+  if (item.disabled) return
+  topKeyboard.setActive(index)
+  if (!item.items?.length) {
+    pick(item)
+    closePanel()
+    return
+  }
+  openIndex.value = openIndex.value === index ? null : index
+  if (openIndex.value != null) void nextTick(() => updatePanelPosition())
+}
+
 const panelKeyboard = useMenuKeyboard({
   itemCount: () => openLinks.value.length,
   isItemDisabled: (index) => Boolean(openLinks.value[index]?.disabled),
@@ -123,18 +125,15 @@ function focusTop(index: number) {
   triggerEls.value[index]?.focus({ preventScroll: true })
 }
 
-function openPanelEl(): HTMLElement | null {
-  const local = root.value?.querySelector<HTMLElement>('.m-mega-menu__panel')
-  if (local) return local
-  return document.querySelector<HTMLElement>('.m-mega-menu__panel--teleported')
+function setPanelRef(el: unknown) {
+  panel.value = el instanceof HTMLElement ? el : null
 }
 
 function focusActiveLink() {
   const index = panelKeyboard.activeIndex.value
   if (index < 0) return
-  openPanelEl()
-    ?.querySelectorAll<HTMLElement>('.m-mega-menu__link')
-    [index]?.focus({ preventScroll: true })
+  const link = panel.value?.querySelectorAll<HTMLElement>('.m-mega-menu__link')[index]
+  link?.focus({ preventScroll: true })
 }
 
 function panelLinkTabindex(columnIndex: number, childIndex: number) {
@@ -175,13 +174,6 @@ function moveTopLevel(delta: 1 | -1) {
 }
 
 function onTopKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    if (openIndex.value != null) {
-      event.preventDefault()
-      closePanel(true)
-    }
-    return
-  }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const index = topKeyboard.activeIndex.value
@@ -200,11 +192,6 @@ function onTopKeydown(event: KeyboardEvent) {
 function onPanelKeydown(event: KeyboardEvent) {
   // Keep the event from bubbling to the top-level nav handler.
   event.stopPropagation()
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    closePanel(true)
-    return
-  }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault()
     moveTopLevel(event.key === 'ArrowRight' ? 1 : -1)
@@ -227,14 +214,6 @@ watch(panelKeyboard.activeIndex, () => {
   if (openIndex.value != null) focusActiveLink()
 })
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target)) return
-  const panel = document.querySelector('.m-mega-menu__panel--teleported')
-  if (panel?.contains(target)) return
-  closePanel()
-}
-
 function onViewportChange() {
   if (openIndex.value != null) updatePanelPosition()
 }
@@ -244,9 +223,11 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
+const { layerStyle } = useAnchoredOverlay({
+  open: () => openIndex.value !== null,
+  container: panel,
+  anchor: root,
+  onDismiss: (reason) => closePanel(reason === 'escape'),
 })
 </script>
 
@@ -280,9 +261,10 @@ onBeforeUnmount(() => {
         <Transition :name="transitionName" :css="transitionCss">
           <div
             v-if="item.items?.length && openIndex === index"
+            :ref="setPanelRef"
             class="m-mega-menu__panel"
             :class="{ 'm-mega-menu__panel--teleported': teleported }"
-            :style="teleported ? panelStyle : undefined"
+            :style="[teleported ? panelStyle : undefined, layerStyle]"
             role="menu"
             @keydown="onPanelKeydown"
           >

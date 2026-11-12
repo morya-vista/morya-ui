@@ -5,6 +5,7 @@ import { useMLocale } from '../../locale'
 import { useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -135,12 +136,6 @@ function onMenuLeave() {
 
 function onKeydown(event: KeyboardEvent) {
   if (!props.modelValue) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    setOpen(false)
-    trigger.value?.focus({ preventScroll: true })
-    return
-  }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const direction = event.key === 'ArrowDown' ? 1 : -1
@@ -172,6 +167,16 @@ function onTriggerKeydown(event: KeyboardEvent) {
   }
 }
 
+const { layerStyle } = useAnchoredOverlay({
+  open: () => props.modelValue,
+  container: menu,
+  anchor: root,
+  onDismiss: (reason) => {
+    setOpen(false)
+    if (reason === 'escape') trigger.value?.focus({ preventScroll: true })
+  },
+})
+
 watch(
   () => props.disabled,
   (disabled) => {
@@ -179,35 +184,12 @@ watch(
   },
 )
 
-function onDocumentClick(event: MouseEvent) {
-  if (
-    props.modelValue &&
-    root.value &&
-    !root.value.contains(event.target as Node) &&
-    !menu.value?.contains(event.target as Node)
-  ) {
-    setOpen(false)
-  }
-}
-
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) document.addEventListener('click', onDocumentClick)
-    else document.removeEventListener('click', onDocumentClick)
-  },
-  { immediate: true },
-)
-
 useFloatingViewportSync(
   () => props.modelValue && teleported.value,
   onViewportChange,
 )
 
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-  clearHoverTimers()
-})
+onBeforeUnmount(clearHoverTimers)
 </script>
 
 <template>
@@ -234,7 +216,7 @@ onBeforeUnmount(() => {
           ref="menu"
           class="m-dropdown__menu"
           :class="[`m-dropdown__menu--${placement}`, { 'm-dropdown__menu--teleported': teleported }]"
-          :style="teleported ? menuStyle : undefined"
+          :style="[teleported ? menuStyle : undefined, layerStyle]"
           role="menu"
           tabindex="-1"
           @keydown="onKeydown"

@@ -1,7 +1,10 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import MDialog from '../Dialog/Dialog.vue'
 import MDatePicker from './DatePicker.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muDatePicker', () => {
   it('opens calendar and emits ISO date', async () => {
@@ -218,5 +221,48 @@ describe('muDatePicker', () => {
     await nextTick()
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('2024-01-16 09:45')
     wrapper.unmount()
+  })
+
+  it('reverts mask input and closes before an owning dialog on Escape', async () => {
+    const dialogOpen = ref(true)
+    const Host = defineComponent(() => () =>
+      h(
+        MDialog,
+        {
+          modelValue: dialogOpen.value,
+          'onUpdate:modelValue': (value: boolean) => {
+            dialogOpen.value = value
+          },
+          title: 'Nested date picker',
+        },
+        { default: () => h(MDatePicker, { modelValue: '2024-01-15', mask: true }) },
+      ),
+    )
+    mount(Host, { attachTo: document.body })
+    await nextTick()
+    const input = document.body.querySelector('.m-date-picker__input') as HTMLInputElement
+    input.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+
+    input.focus()
+    input.value = '2024-02-03'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    expect(input.value).toBe('2024-02-03')
+
+    const panel = document.body.querySelector('.m-date-picker__panel') as HTMLElement
+    const backdrop = document.body.querySelector('.m-dialog-backdrop') as HTMLElement
+    expect(Number(panel.style.zIndex)).toBeGreaterThan(Number(backdrop.style.zIndex))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('.m-date-picker__panel')).toBeNull()
+    expect(input.value).toBe('2024-01-15')
+    expect(document.activeElement).toBe(input)
+    expect(dialogOpen.value).toBe(true)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(dialogOpen.value).toBe(false)
   })
 })

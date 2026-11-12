@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { CSSProperties } from 'vue'
 import type { SelectModelValue } from '../Select/types'
-import type { ColorPickerFormat, ColorPickerProps, GradientStop, GradientValue } from './types'
+import type { ColorPickerProps, GradientStop, GradientValue } from './types'
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useConfiguredSize, useMConfig } from '../../shared/config'
-import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
+import { resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFieldParts } from '../../shared/useComponentAttrs'
 import { useMId } from '../../shared/useMId'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -530,7 +531,6 @@ function openPanel() {
   open.value = true
   emit('show')
   updatePanelPosition()
-  document.addEventListener('click', onDocumentClick, true)
   window.addEventListener('resize', updatePanelPosition)
   window.addEventListener('scroll', updatePanelPosition, true)
 }
@@ -539,7 +539,6 @@ function closePanel() {
   if (!open.value) return
   open.value = false
   emit('hide')
-  document.removeEventListener('click', onDocumentClick, true)
   window.removeEventListener('resize', updatePanelPosition)
   window.removeEventListener('scroll', updatePanelPosition, true)
 }
@@ -549,14 +548,15 @@ function togglePanel() {
   else openPanel()
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (
-    triggerRef.value?.contains(target) ||
-    panelRef.value?.contains(target)
-  ) return
-  closePanel()
-}
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: panelRef,
+  anchor: triggerRef,
+  onDismiss: (reason) => {
+    closePanel()
+    if (reason === 'escape') triggerRef.value?.focus({ preventScroll: true })
+  },
+})
 
 onBeforeUnmount(() => {
   closePanel()
@@ -591,7 +591,7 @@ defineExpose({ open: openPanel, close: closePanel, toggle: togglePanel })
           v-if="open"
           ref="panelRef"
           class="m-color-picker__panel"
-          :style="panelStyle"
+          :style="[panelStyle, layerStyle]"
           role="dialog"
           :aria-label="locale.selectColor"
         >

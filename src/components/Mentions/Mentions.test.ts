@@ -1,7 +1,10 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { getActiveMention, filterMentionOptions, normalizeMentionOption } from './mentionUtils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import MMentions from './Mentions.vue'
+import { filterMentionOptions, getActiveMention, normalizeMentionOption } from './mentionUtils'
+
+enableAutoUnmount(afterEach)
 
 const users = ['afc163', 'benjyew', 'zombieJ', 'yesmeck']
 
@@ -21,7 +24,7 @@ describe('mentionUtils', () => {
   })
 })
 
-describe('MMentions', () => {
+describe('muMentions', () => {
   it('opens suggestions and inserts mention on click', async () => {
     const wrapper = mount(MMentions, {
       props: { modelValue: 'Hi @af', options: users },
@@ -55,6 +58,46 @@ describe('MMentions', () => {
     await textarea.trigger('keyup')
     expect(loading.find('.m-mentions__dropdown--loading').exists()).toBe(true)
     loading.unmount()
+  })
+
+  it('closes suggestions on Escape and outside pointerdown', async () => {
+    const wrapper = mount(MMentions, {
+      props: { modelValue: 'Hi @af', options: users },
+      attachTo: document.body,
+    })
+    const textarea = wrapper.get('textarea')
+    textarea.element.setSelectionRange(6, 6)
+    await textarea.trigger('input')
+    await textarea.trigger('keyup')
+    expect(wrapper.find('.m-mentions__dropdown').exists()).toBe(true)
+
+    await textarea.trigger('keydown', { key: 'Escape' })
+    await nextTick()
+    expect(wrapper.find('.m-mentions__dropdown').exists()).toBe(false)
+    expect(document.activeElement).toBe(textarea.element)
+
+    await textarea.trigger('input')
+    await nextTick()
+    expect(wrapper.find('.m-mentions__dropdown').exists()).toBe(true)
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.find('.m-mentions__dropdown').exists()).toBe(false)
+  })
+
+  it('closes the loading panel on Escape', async () => {
+    const wrapper = mount(MMentions, {
+      props: { modelValue: 'Hi @', options: [], loading: true },
+      attachTo: document.body,
+    })
+    const textarea = wrapper.get('textarea')
+    textarea.element.setSelectionRange(4, 4)
+    await textarea.trigger('input')
+    await textarea.trigger('keyup')
+    expect(wrapper.find('.m-mentions__dropdown--loading').exists()).toBe(true)
+
+    await textarea.trigger('keydown', { key: 'Escape' })
+    await nextTick()
+    expect(wrapper.find('.m-mentions__dropdown--loading').exists()).toBe(false)
   })
 
   it('maps status classes', () => {

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { CascadeSelectOption, CascadeSelectProps, CascadeSelectValue } from './types'
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, useSlots, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useComponentDefaults, useConfiguredSize, useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFieldParts } from '../../shared/useComponentAttrs'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
@@ -91,10 +92,6 @@ const keyboard = useMenuKeyboard({
   isItemDisabled: (index) => Boolean(path.value[activeColumn.value]?.[index]?.disabled),
   enabled: open,
   onActivate: (index) => activateOption(index),
-  onEscape: () => {
-    open.value = false
-  },
-  returnFocusTo: trigger,
 })
 
 function findLabel(options: CascadeSelectOption[], value: CascadeSelectValue): string | null {
@@ -276,11 +273,6 @@ function enterLevel(option: CascadeSelectOption, columnIndex: number) {
   trigger.value?.focus({ preventScroll: true })
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target) || panel.value?.contains(target)) return
-  open.value = false
-}
 
 function onViewportChange() {
   if (open.value) updatePanelPosition()
@@ -291,13 +283,14 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
-watch(open, (isOpen) => {
-  if (isOpen) document.addEventListener('click', onDocumentClick)
-  else document.removeEventListener('click', onDocumentClick)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: panel,
+  anchor: root,
+  onDismiss: (reason) => {
+    open.value = false
+    if (reason === 'escape') trigger.value?.focus({ preventScroll: true })
+  },
 })
 </script>
 
@@ -378,7 +371,7 @@ onBeforeUnmount(() => {
           ref="panel"
           class="m-cascade-select__panel"
           :class="{ 'm-cascade-select__panel--teleported': teleported }"
-          :style="panelStyle"
+          :style="[panelStyle, layerStyle]"
           role="listbox"
           @keydown="onPanelKeydown"
         >

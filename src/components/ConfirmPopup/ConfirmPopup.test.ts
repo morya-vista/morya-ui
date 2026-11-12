@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import MConfirmPopup from './ConfirmPopup.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muConfirmPopup', () => {
   it('emits accept and closes', async () => {
@@ -56,6 +58,23 @@ describe('muConfirmPopup', () => {
     expect(wrapper.emitted('accept')).toBeUndefined()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(wrapper.find('.m-confirm-popup').exists()).toBe(true)
+  })
+
+  it('rejects once on Escape and outside pointerdown without a delayed listener', async () => {
+    const wrapper = mount(MConfirmPopup, {
+      props: { modelValue: true, message: 'Delete?' },
+      attachTo: document.body,
+    })
+    await nextTick()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(wrapper.emitted('reject')).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+
+    await wrapper.setProps({ modelValue: false })
+    await wrapper.setProps({ modelValue: true })
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    expect(wrapper.emitted('reject')).toHaveLength(2)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false], [false]])
   })
 
   it('uses non-modal semantics without aria-modal', async () => {

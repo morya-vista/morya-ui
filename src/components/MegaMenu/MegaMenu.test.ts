@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import MMegaMenu from './MegaMenu.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muMegaMenu', () => {
   it('opens column panel and runs child command', async () => {
@@ -40,6 +42,45 @@ describe('muMegaMenu', () => {
     await nextTick()
     expect(document.body.querySelector('.m-mega-menu__panel--teleported')).toBeTruthy()
     wrapper.unmount()
+  })
+
+  it('keeps teleported panel interaction inside and closes on outside pointerdown', async () => {
+    const wrapper = mount(MMegaMenu, {
+      props: { model: [{ label: 'Products', items: [[{ label: 'UI Kit' }]] }] },
+      attachTo: document.body,
+    })
+    await wrapper.get('.m-mega-menu__trigger').trigger('click')
+    await nextTick()
+    const panel = document.body.querySelector<HTMLElement>('.m-mega-menu__panel--teleported')!
+
+    panel.querySelector('button')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(document.body.querySelector('.m-mega-menu__panel--teleported')).toBe(panel)
+
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(document.body.querySelector('.m-mega-menu__panel--teleported')).toBeNull()
+  })
+
+  it('focuses the panel owned by each instance', async () => {
+    const first = mount(MMegaMenu, {
+      props: { model: [{ label: 'First', items: [[{ label: 'First child' }]] }] },
+      attachTo: document.body,
+    })
+    const second = mount(MMegaMenu, {
+      props: { model: [{ label: 'Second', items: [[{ label: 'Second child' }]] }] },
+      attachTo: document.body,
+    })
+
+    await first.get('.m-mega-menu').trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+    await second.get('.m-mega-menu').trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+
+    const panels = [...document.body.querySelectorAll<HTMLElement>('.m-mega-menu__panel--teleported')]
+    const secondPanel = panels.find((panel) => panel.textContent?.includes('Second child'))
+    expect(panels).toHaveLength(2)
+    expect(secondPanel?.contains(document.activeElement)).toBe(true)
   })
 
   it('emits select and tracks selectedKey', async () => {

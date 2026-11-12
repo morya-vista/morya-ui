@@ -1,8 +1,10 @@
 import type { DropdownItem } from './types'
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import MDropdown from './Dropdown.vue'
+
+enableAutoUnmount(afterEach)
 
 const items: DropdownItem[] = [
   { value: 'edit', label: '编辑' },
@@ -75,7 +77,11 @@ describe('muDropdown', () => {
     await wrapper.get('.m-dropdown__submenu-wrap').trigger('mouseenter')
     const submenu = document.body.querySelector('.m-dropdown__submenu--teleported')
     expect(submenu?.textContent).toContain('Deep')
-    await submenu!.querySelector('.m-dropdown__item')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    const submenuItem = submenu!.querySelector('.m-dropdown__item')!
+    submenuItem.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue') ?? []).not.toContainEqual([false])
+    submenuItem.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ value: 'deep' })
     wrapper.unmount()
   })

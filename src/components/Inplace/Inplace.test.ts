@@ -1,6 +1,10 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent, nextTick, ref } from 'vue'
+import MDialog from '../Dialog/Dialog.vue'
 import MInplace from './Inplace.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muInplace', () => {
   it('switches from display to content on activate', async () => {
@@ -72,15 +76,39 @@ describe('muInplace', () => {
     wrapper.unmount()
   })
 
-  it('closes on outside click only when closeOnOutsideClick is true', async () => {
+  it('closes on outside pointerdown only when closeOnOutsideClick is true', async () => {
     const wrapper = mount(MInplace, {
       props: { modelValue: true, closeOnOutsideClick: true },
       slots: { display: 'Display', content: 'Content' },
       attachTo: document.body,
     })
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
-    wrapper.unmount()
+  })
+
+  it('does not block an owning dialog when inline Escape dismissal is disabled', async () => {
+    const dialogOpen = ref(true)
+    const editing = ref(true)
+    mount(
+      defineComponent({
+        components: { MDialog, MInplace },
+        setup: () => ({ dialogOpen, editing }),
+        template: `
+          <MDialog v-model="dialogOpen">
+            <MInplace v-model="editing" :close-on-esc="false">
+              <template #display>Display</template>
+              <template #content><input class="editor"></template>
+            </MInplace>
+          </MDialog>
+        `,
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(dialogOpen.value).toBe(false)
+    expect(editing.value).toBe(true)
   })
 })

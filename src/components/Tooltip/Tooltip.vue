@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { TooltipProps } from './types'
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle, toCssSize } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMId } from '../../shared/useMId'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -25,6 +26,7 @@ const { transitionName, transitionCss } = useMotionTransition({
   fallback: 'fade',
 })
 const root = ref<HTMLElement | null>(null)
+const tip = ref<HTMLElement | null>(null)
 const tipId = useMId()
 const visible = ref(false)
 const tipStyle = ref<Record<string, string>>({})
@@ -92,6 +94,13 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open: visible,
+  container: tip,
+  anchor: root,
+  focusNeutral: true,
+})
+
 onBeforeUnmount(() => {
   clearTimers()
 })
@@ -119,9 +128,10 @@ const contentStyle = computed(() => {
         <span
           v-if="visible"
           :id="tipId"
+          ref="tip"
           class="m-tooltip__content"
           :class="[`m-tooltip__content--${placement}`, { 'm-tooltip__content--teleported': teleported }]"
-          :style="contentStyle"
+          :style="[contentStyle, layerStyle]"
           role="tooltip"
         >
           {{ content }}

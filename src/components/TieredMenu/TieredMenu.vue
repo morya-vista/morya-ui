@@ -1,14 +1,15 @@
 <script setup lang="ts">
 
 import type { TieredMenuItem, TieredMenuProps } from './types'
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { useMConfig } from '../../shared/config'
 import FlyoutSubmenu from '../../shared/FlyoutSubmenu.vue'
 import { getLastPointer } from '../../shared/lastPointer'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
-import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMotionTransition } from '../../theme/useMotionTransition'
 import MIcon from '../Icon/Icon.vue'
 import MScrollbar from '../Scrollbar/Scrollbar.vue'
@@ -67,19 +68,23 @@ function onViewportChange() {
   if (props.modelValue) updatePopupPosition()
 }
 
+function closeOverlay() {
+  openIndex.value = null
+  submenuAnchor.value = null
+  if (props.popup && props.modelValue) emit('update:modelValue', false)
+}
+
 function activate(item: TieredMenuItem) {
   if (item.disabled || item.separator) return
   if (item.items?.length) return
   item.command?.()
-  openIndex.value = null
-  if (props.popup) emit('update:modelValue', false)
+  closeOverlay()
 }
 
 function activateChild(item: TieredMenuItem) {
   if (item.disabled || item.separator) return
   item.command?.()
-  openIndex.value = null
-  if (props.popup) emit('update:modelValue', false)
+  closeOverlay()
 }
 
 function resolveSubmenuAnchor(event?: MouseEvent) {
@@ -100,29 +105,19 @@ function openSubmenu(index: number, item: TieredMenuItem, event?: MouseEvent) {
   submenuAnchor.value = resolveSubmenuAnchor(event)
 }
 
-function onOutsideClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target)) return
-  if (document.querySelector('.m-tiered-menu__submenu--teleported')?.contains(target)) return
-  openIndex.value = null
-  submenuAnchor.value = null
-  if (props.popup && props.modelValue) emit('update:modelValue', false)
-}
-
-watch(
-  () => Boolean(props.popup ? props.modelValue : true),
-  (listening) => {
-    if (listening) document.addEventListener('click', onOutsideClick)
-    else document.removeEventListener('click', onOutsideClick)
-  },
-  { immediate: true },
-)
+const { layerStyle } = useAnchoredOverlay({
+  open: () => Boolean(props.popup ? props.modelValue : openIndex.value !== null),
+  container: root,
+  anchor: root,
+  onDismiss: closeOverlay,
+})
 
 watch(
   () => props.modelValue,
   (open) => {
     if (!props.popup) return
     if (open) void nextTick(updatePopupPosition)
+    else closeOverlay()
   },
   { immediate: true },
 )
@@ -132,9 +127,7 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onOutsideClick)
-})
+
 </script>
 
 <template>
@@ -210,7 +203,7 @@ onBeforeUnmount(() => {
         v-bind="rootAttrs"
         class="m-tiered-menu m-tiered-menu--popup"
         :class="{ 'm-tiered-menu--teleported': teleported }"
-        :style="teleported ? popupStyle : undefined"
+        :style="[teleported ? popupStyle : undefined, layerStyle]"
         role="menu"
       >
         <MScrollbar

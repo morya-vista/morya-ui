@@ -10,12 +10,13 @@ import type {
   SelectProps,
   SelectValue,
 } from './types'
-import { computed, defineComponent, inject, nextTick, onBeforeUnmount, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, defineComponent, inject, nextTick, ref, useAttrs, useSlots, watch } from 'vue'
 import { formatLocale, useMLocale } from '../../locale'
 import { useComponentDefaults, useConfiguredSize, useConfiguredVariant, useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
 import { MRenderableView } from '../../shared/Renderable'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFieldParts } from '../../shared/useComponentAttrs'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMId } from '../../shared/useMId'
@@ -371,12 +372,6 @@ function onTriggerKeydown(event: KeyboardEvent) {
 }
 
 function onMenuKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    setOpen(false)
-    trigger.value?.focus({ preventScroll: true })
-    return
-  }
   const length = enabledOptions.value.length
   if (!length) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -405,11 +400,15 @@ function onMenuKeydown(event: KeyboardEvent) {
   }
 }
 
-function onDocumentClick(event: MouseEvent) {
-  if (open.value && !root.value?.contains(event.target as Node) && !menu.value?.contains(event.target as Node)) {
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: menu,
+  anchor: root,
+  onDismiss: (reason) => {
     setOpen(false)
-  }
-}
+    if (reason === 'escape') trigger.value?.focus({ preventScroll: true })
+  },
+})
 
 function onViewportChange() {
   if (open.value) updateMenuPosition()
@@ -440,12 +439,6 @@ watch(filterQuery, (next) => {
 
 watch(open, (next) => {
   if (next && resolvedRemote.value) emit('search', filterQuery.value)
-  if (next) document.addEventListener('click', onDocumentClick)
-  else document.removeEventListener('click', onDocumentClick)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
 })
 </script>
 
@@ -550,7 +543,7 @@ onBeforeUnmount(() => {
             ref="menu"
             class="m-select__menu"
             :class="[`m-select__menu--${placement}`, { 'm-select__menu--teleported': teleported }]"
-            :style="teleported ? menuStyle : undefined"
+            :style="[teleported ? menuStyle : undefined, layerStyle]"
             role="listbox"
             tabindex="-1"
             :aria-multiselectable="resolvedMultiple || undefined"

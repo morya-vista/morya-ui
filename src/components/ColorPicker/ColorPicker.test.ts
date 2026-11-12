@@ -1,8 +1,11 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import MColorPicker from './ColorPicker.vue'
 
-describe('MColorPicker', () => {
+enableAutoUnmount(afterEach)
+
+describe('mColorPicker', () => {
   it('renders trigger with current color swatch', () => {
     const wrapper = mount(MColorPicker, { props: { modelValue: '#ff0000', teleport: false } })
     const swatch = wrapper.find('.m-color-picker__trigger-swatch')
@@ -92,5 +95,27 @@ describe('MColorPicker', () => {
       },
     })
     expect(wrapper.find('.m-color-picker__trigger-swatch').exists()).toBe(true)
+  })
+
+  it('closes on Escape and outside pointerdown', async () => {
+    const wrapper = mount(MColorPicker, {
+      props: { modelValue: '#000000', teleport: false },
+      attachTo: document.body,
+    })
+    const trigger = wrapper.get('.m-color-picker__trigger')
+    await trigger.trigger('click')
+    expect(wrapper.find('.m-color-picker__panel').exists()).toBe(true)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(wrapper.find('.m-color-picker__panel').exists()).toBe(false)
+    expect(document.activeElement).toBe(trigger.element)
+    expect(wrapper.emitted('hide')).toHaveLength(1)
+
+    await trigger.trigger('click')
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.find('.m-color-picker__panel').exists()).toBe(false)
+    expect(wrapper.emitted('hide')).toHaveLength(2)
   })
 })

@@ -4,18 +4,20 @@ import {
   computed,
   inject,
   nextTick,
+  onBeforeUnmount,
   ref,
   useAttrs,
   watch,
 } from 'vue'
 import { useMLocale } from '../../locale'
 import { useComponentDefaults, useConfiguredSize, useConfiguredVariant } from '../../shared/config'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
+import { useFieldParts } from '../../shared/useComponentAttrs'
+import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
+import { useMId } from '../../shared/useMId'
+import { M_FORM_KEY } from '../Form/context'
 import MIcon from '../Icon/Icon.vue'
 import MProgressSpinner from '../ProgressSpinner/ProgressSpinner.vue'
-import { useFieldParts } from '../../shared/useComponentAttrs'
-import { useMId } from '../../shared/useMId'
-import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
-import { M_FORM_KEY } from '../Form/context'
 import {
   filterMentionOptions,
   getActiveMention,
@@ -49,11 +51,14 @@ const { rootAttrs, controlAttrs } = useFieldParts(attrs, () => props.pt)
 const defaults = useComponentDefaults('Mentions')
 const form = inject(M_FORM_KEY, null)
 const locale = useMLocale()
+const root = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const autoId = useMId('m-mentions')
 const fieldId = computed(() => props.id ?? autoId)
 const open = ref(false)
 const cursor = ref(0)
+let blurTimer: ReturnType<typeof setTimeout> | null = null
 
 const isInvalid = computed(
   () => props.invalid || props.status === 'error' || Boolean(props.errorMessage),
@@ -72,7 +77,6 @@ const showClear = computed(
     && !props.disabled
     && !props.readonly,
 )
-const panelOpen = computed(() => open.value && Boolean(activeMention.value))
 const prefixList = computed(() => resolvePrefixes(props.prefix))
 const splitChar = computed(() => props.split ?? ' ')
 const normalizedOptions = computed(() => props.options.map(normalizeMentionOption))
@@ -80,6 +84,7 @@ const normalizedOptions = computed(() => props.options.map(normalizeMentionOptio
 const activeMention = computed(() =>
   getActiveMention(props.modelValue ?? '', cursor.value, prefixList.value, splitChar.value),
 )
+const panelOpen = computed(() => open.value && Boolean(activeMention.value))
 
 const suggestions = computed(() => {
   if (!activeMention.value) return []
@@ -122,9 +127,16 @@ const keyboard = useMenuKeyboard({
     const option = suggestions.value[index]
     if (option) applyMention(option)
   },
-  onEscape: () => {
+})
+
+const { layerStyle } = useAnchoredOverlay({
+  open: panelOpen,
+  container: panel,
+  anchor: root,
+  onDismiss: (reason) => {
     open.value = false
     keyboard.reset()
+    if (reason === 'escape') textareaRef.value?.focus({ preventScroll: true })
   },
 })
 
@@ -176,7 +188,7 @@ function applyMention(option: { value: string; label?: string }) {
 
 function onKeydown(event: KeyboardEvent) {
   if (!open.value || !suggestions.value.length) return
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === 'Escape') {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter') {
     keyboard.onKeydown(event)
     if (event.key === 'Enter') event.preventDefault()
   }
@@ -187,13 +199,21 @@ function onSuggestionClick(index: number) {
   if (option) applyMention(option)
 }
 
+function clearBlurTimer() {
+  if (blurTimer !== null) clearTimeout(blurTimer)
+  blurTimer = null
+}
+
 function onFocus(event: FocusEvent) {
+  clearBlurTimer()
   syncCursor()
   emit('focus', event)
 }
 
 function onBlur(event: FocusEvent) {
-  window.setTimeout(() => {
+  clearBlurTimer()
+  blurTimer = window.setTimeout(() => {
+    blurTimer = null
     open.value = false
     keyboard.reset()
   }, 120)
@@ -211,10 +231,12 @@ function clearValue() {
   keyboard.reset()
   void nextTick(() => textareaRef.value?.focus())
 }
+
+onBeforeUnmount(clearBlurTimer)
 </script>
 
 <template>
-  <div v-bind="rootAttrs" :class="rootClass">
+  <div ref="root" v-bind="rootAttrs" :class="rootClass">
     <div class="m-mentions__control" :class="{ 'm-mentions__control--clearable': showClear }">
       <textarea
         v-bind="controlAttrs"
@@ -255,7 +277,9 @@ function clearValue() {
       <div
         v-if="panelOpen && loading"
         :id="listId"
+        ref="panel"
         class="m-mentions__dropdown m-mentions__dropdown--loading"
+        :style="layerStyle"
         role="listbox"
         aria-busy="true"
         aria-label="Suggestions"
@@ -265,7 +289,9 @@ function clearValue() {
       <ul
         v-else-if="panelOpen && suggestions.length"
         :id="listId"
+        ref="panel"
         class="m-mentions__dropdown"
+        :style="layerStyle"
         role="listbox"
         aria-label="Suggestions"
       >
@@ -282,7 +308,13 @@ function clearValue() {
           <span v-if="option.label !== option.value" class="m-mentions__option-label">{{ option.label }}</span>
         </li>
       </ul>
-      <p v-else-if="panelOpen && activeMention && !loading && !suggestions.length" class="m-mentions__empty" role="status">
+      <p
+        v-else-if="panelOpen && activeMention && !loading && !suggestions.length"
+        ref="panel"
+        class="m-mentions__empty"
+        :style="layerStyle"
+        role="status"
+      >
         {{ resolvedEmptyMessage }}
       </p>
     </div>

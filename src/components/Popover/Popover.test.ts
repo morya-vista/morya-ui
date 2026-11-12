@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import MPopover from "./Popover.vue";
 
@@ -70,7 +70,7 @@ describe('muPopover', () => {
       },
     });
     await nextTick();
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     await nextTick();
     expect(outside.emitted("update:modelValue")).toEqual([[false]]);
     outside.unmount();
@@ -112,6 +112,35 @@ describe('muPopover', () => {
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
     await (wrapper.vm as { toggle: () => void }).toggle();
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([true]);
+    wrapper.unmount();
+  });
+
+  it("rebinds viewport listeners on teleport changes without repeating show", async () => {
+    const addWindowListener = vi.spyOn(window, "addEventListener");
+    const removeWindowListener = vi.spyOn(window, "removeEventListener");
+    const wrapper = mount(MPopover, {
+      attachTo: document.body,
+      props: { modelValue: true, teleport: true },
+      slots: {
+        default: '<button type="button">Open</button>',
+        content: "<p>Body</p>",
+      },
+    });
+    await nextTick();
+    addWindowListener.mockClear();
+    removeWindowListener.mockClear();
+
+    await wrapper.setProps({ teleport: false });
+    expect(removeWindowListener).toHaveBeenCalledWith("resize", expect.any(Function));
+    expect(removeWindowListener).toHaveBeenCalledWith("scroll", expect.any(Function), true);
+    expect(addWindowListener).not.toHaveBeenCalledWith("resize", expect.any(Function));
+    expect(wrapper.emitted("show")).toHaveLength(1);
+
+    addWindowListener.mockClear();
+    await wrapper.setProps({ teleport: true });
+    expect(addWindowListener).toHaveBeenCalledWith("resize", expect.any(Function));
+    expect(addWindowListener).toHaveBeenCalledWith("scroll", expect.any(Function), true);
+    expect(wrapper.emitted("show")).toHaveLength(1);
     wrapper.unmount();
   });
 

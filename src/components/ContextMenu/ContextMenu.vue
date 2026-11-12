@@ -4,6 +4,8 @@ import type { ContextMenuItem, ContextMenuPosition, ContextMenuProps } from './t
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
+import { isOverlayEventInside } from '../../shared/overlayStack'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -28,6 +30,7 @@ const { transitionName, transitionCss } = useMotionTransition({
   fallback: 'scale-fade',
 })
 const root = ref<HTMLElement | null>(null)
+const anchor = ref<HTMLElement | null>(null)
 const localPosition = ref<ContextMenuPosition>({ x: 0, y: 0 })
 const teleportTarget = computed(() => resolveOverlayTeleport(props, config.value.appendTo))
 const teleported = computed(() => isOverlayTeleported(props, config.value.appendTo))
@@ -67,13 +70,15 @@ function activate(item: ContextMenuItem) {
   hide()
 }
 
-function onDocumentClick(event: MouseEvent) {
-  if (!modelValue.value) return
-  if (root.value && !root.value.contains(event.target as Node)) hide()
+function isContextMenuEventInside(event: MouseEvent) {
+  if (isOverlayEventInside(event, [anchor.value, root.value])) return true
+  return event.composedPath().some(
+    (node) => node instanceof Element && node.matches('.m-context-menu__submenu'),
+  )
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') hide()
+function onDocumentContextMenu(event: MouseEvent) {
+  if (modelValue.value && !isContextMenuEventInside(event)) hide()
 }
 
 /** Keep the panel open when scrolling inside the menu or a teleported submenu. */
@@ -95,41 +100,41 @@ function onViewportChange(event?: Event) {
 
 let contextMenuListenerToken = 0
 
-function removeDocumentListeners() {
-  document.removeEventListener('click', onDocumentClick)
-  document.removeEventListener('keydown', onKeydown)
-  document.removeEventListener('contextmenu', onDocumentClick)
-}
-
 watch(
   modelValue,
   (open) => {
-    removeDocumentListeners()
+    const token = ++contextMenuListenerToken
+    document.removeEventListener('contextmenu', onDocumentContextMenu)
     if (!open) return
 
-    document.addEventListener('click', onDocumentClick)
-    document.addEventListener('keydown', onKeydown)
-    const token = ++contextMenuListenerToken
     nextTick(() => {
       if (token === contextMenuListenerToken && modelValue.value) {
-        document.addEventListener('contextmenu', onDocumentClick)
+        document.addEventListener('contextmenu', onDocumentContextMenu)
       }
     })
   },
   { immediate: true },
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open: modelValue,
+  container: root,
+  anchor,
+  onDismiss: hide,
+})
+
 useFloatingViewportSync(modelValue, onViewportChange)
 
 onBeforeUnmount(() => {
-  removeDocumentListeners()
+  contextMenuListenerToken += 1
+  document.removeEventListener('contextmenu', onDocumentContextMenu)
 })
 
 defineExpose({ show, hide })
 </script>
 
 <template>
-  <div v-bind="rootAttrs" class="m-context-menu-anchor" @contextmenu="onContextMenu">
+  <div ref="anchor" v-bind="rootAttrs" class="m-context-menu-anchor" @contextmenu="onContextMenu">
     <slot />
   </div>
   <Teleport :to="teleportTarget.to" :disabled="teleportTarget.disabled">
@@ -140,7 +145,7 @@ defineExpose({ show, hide })
         class="m-context-menu"
         :class="{ 'm-context-menu--teleported': teleported }"
         role="menu"
-        :style="menuStyle"
+        :style="[menuStyle, layerStyle]"
         @click.stop
       >
         <MScrollbar

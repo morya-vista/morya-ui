@@ -1,7 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, ref } from 'vue'
 import MContextMenu from './ContextMenu.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muContextMenu', () => {
   it('shows at event position via expose.show and runs command', async () => {
@@ -131,7 +133,13 @@ describe('muContextMenu', () => {
     document.body.querySelector('.m-context-menu__item--parent')!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
     await nextTick()
     expect(document.body.querySelector('.m-context-menu__submenu')).toBeTruthy()
-    document.body.querySelector('.m-context-menu__submenu .m-context-menu__item')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    const submenuItem = document.body.querySelector('.m-context-menu__submenu .m-context-menu__item')!
+    submenuItem.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    submenuItem.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(document.body.querySelector('.m-context-menu__submenu')).toBeTruthy()
+    submenuItem.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await nextTick()
     expect(command).toHaveBeenCalledOnce()
     wrapper.unmount()
@@ -159,6 +167,23 @@ describe('muContextMenu', () => {
     await nextTick()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
     wrapper.unmount()
+  })
+
+  it('closes on outside pointerdown', async () => {
+    const wrapper = mount(MContextMenu, {
+      props: {
+        model: [{ label: 'Copy' }],
+        modelValue: true,
+        position: { x: 0, y: 0 },
+      },
+      attachTo: document.body,
+    })
+    await nextTick()
+    expect(document.body.querySelector('.m-context-menu')).toBeTruthy()
+
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
   })
 
   it('stays open when scrolling inside the menu panel', async () => {

@@ -6,11 +6,12 @@ import type {
   DatePickerShortcut,
   DatePickerValue,
 } from './types'
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { formatLocale, useMLocale } from '../../locale'
 import { useConfiguredSize, useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFieldParts } from '../../shared/useComponentAttrs'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMId } from '../../shared/useMId'
@@ -438,7 +439,7 @@ function applyMask(raw: string): string {
   let out = ''
   for (const ch of template) {
     if (!digits.length) break
-    if (/[A-Za-z]/.test(ch)) out += digits.shift()
+    if (/[A-Z]/i.test(ch)) out += digits.shift()
     else out += ch
     // Skip separator chars in template when we ran out of digits mid-way
   }
@@ -811,18 +812,6 @@ function clear() {
   emit('clear')
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target) || panel.value?.contains(target)) return
-  open.value = false
-}
-
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    open.value = false
-    inputEl.value?.focus({ preventScroll: true })
-  }
-}
 
 function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -888,23 +877,25 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: panel,
+  anchor: root,
+  onDismiss: (reason) => {
+    if (reason === 'escape' && maskEditable.value) revertMask()
+    open.value = false
+    if (reason === 'escape') inputEl.value?.focus({ preventScroll: true })
+  },
+})
+
 watch(open, async (isOpen) => {
   if (isOpen) {
     emit('show')
-    document.addEventListener('click', onDocumentClick)
-    document.addEventListener('keydown', onKeydown)
     await nextTick()
     focusActiveDay()
   } else {
     emit('hide')
-    document.removeEventListener('click', onDocumentClick)
-    document.removeEventListener('keydown', onKeydown)
   }
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-  document.removeEventListener('keydown', onKeydown)
 })
 </script>
 
@@ -935,7 +926,7 @@ onBeforeUnmount(() => {
           @click="toggle"
           @keydown.enter.prevent="maskEditable ? commitMask() : toggle()"
           @keydown.space.prevent="maskEditable ? undefined : toggle()"
-          @keydown.esc="maskEditable ? revertMask() : undefined"
+
           @input="maskEditable ? onMaskInput($event) : undefined"
           @blur="maskEditable ? revertMask() : undefined"
         >
@@ -975,7 +966,7 @@ onBeforeUnmount(() => {
               'm-date-picker__panel--time-only': type === 'time',
             },
           ]"
-          :style="teleported ? panelStyle : undefined"
+          :style="[teleported ? panelStyle : undefined, layerStyle]"
           role="dialog"
           :aria-label="locale.datePicker"
         >

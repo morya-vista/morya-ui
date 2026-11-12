@@ -4,6 +4,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useMConfig } from './config'
 import { resolveOverlayTeleport } from './overlay'
 import { computeFloatingOverlayStyle } from './overlayPlacement'
+import { useAnchoredOverlay } from './useAnchoredOverlay'
 import { useFloatingViewportSync } from './useFloatingViewportSync'
 
 defineOptions({ name: 'MFlyoutSubmenu', inheritAttrs: false })
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const config = useMConfig()
+const panel = ref<HTMLElement | null>(null)
 const panelStyle = ref<Record<string, string>>({})
 const teleportTarget = computed(() => resolveOverlayTeleport({ teleport: true }, config.value.appendTo))
 
@@ -45,6 +47,12 @@ useFloatingViewportSync(
   updatePosition,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open: () => props.open && Boolean(props.anchor),
+  container: panel,
+  anchor: () => props.anchor,
+})
+
 watch(
   () => [props.open, props.anchor] as const,
   ([open]) => {
@@ -57,8 +65,9 @@ watch(
   <Teleport :to="teleportTarget.to" :disabled="teleportTarget.disabled">
     <div
       v-if="open && anchor"
+      ref="panel"
       :class="[panelClass, `${panelClass}--teleported`]"
-      :style="panelStyle"
+      :style="[panelStyle, layerStyle]"
       role="menu"
       @mouseenter="emit('enter')"
       @mouseleave="emit('leave')"

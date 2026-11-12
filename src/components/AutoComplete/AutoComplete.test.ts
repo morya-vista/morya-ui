@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import MAutoComplete from './AutoComplete.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muAutoComplete', () => {
   it('emits complete and update on input', async () => {
@@ -74,5 +76,29 @@ describe('muAutoComplete', () => {
     await wrapper.setProps({ modelValue: 'nomatch' })
     await nextTick()
     expect(wrapper.find('.custom-empty').text()).toBe('Nothing here')
+  })
+
+  it('closes on Escape and outside pointerdown', async () => {
+    const wrapper = mount(MAutoComplete, {
+      props: { suggestions: ['One', 'Two'], modelValue: '', teleport: false },
+      attachTo: document.body,
+    })
+    const input = wrapper.get('.m-auto-complete__input')
+    ;(input.element as HTMLInputElement).focus()
+    await input.trigger('focus')
+    await nextTick()
+    expect(wrapper.find('.m-auto-complete__panel').exists()).toBe(true)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(wrapper.find('.m-auto-complete__panel').exists()).toBe(false)
+    expect(document.activeElement).toBe(input.element)
+
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+    expect(wrapper.find('.m-auto-complete__panel').exists()).toBe(true)
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.find('.m-auto-complete__panel').exists()).toBe(false)
   })
 })

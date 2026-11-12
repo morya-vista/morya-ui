@@ -6,6 +6,7 @@ import { useMLocale } from '../../locale'
 import { useConfiguredSize, useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFieldParts } from '../../shared/useComponentAttrs'
 import { useFieldFeedback } from '../../shared/useFieldFeedback'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
@@ -145,10 +146,6 @@ const keyboard = useMenuKeyboard({
     const flat = flatNodes.value[index]
     if (flat) select(flat.node)
   },
-  onEscape: () => {
-    open.value = false
-  },
-  returnFocusTo: trigger,
 })
 
 const activeKey = computed(() => flatNodes.value[keyboard.activeIndex.value]?.node.key ?? null)
@@ -250,9 +247,8 @@ watch(keyboard.activeIndex, () => {
   if (open.value && !props.filterable) focusActiveNode()
   else if (open.value) {
     const index = keyboard.activeIndex.value
-    panel.value
-      ?.querySelectorAll<HTMLElement>('.m-tree-select__option')
-      [index]?.scrollIntoView({ block: 'nearest' })
+    const option = panel.value?.querySelectorAll<HTMLElement>('.m-tree-select__option')[index]
+    option?.scrollIntoView({ block: 'nearest' })
   }
 })
 
@@ -314,12 +310,6 @@ function clear(event: MouseEvent) {
   emit('clear')
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target) || panel.value?.contains(target)) return
-  open.value = false
-}
-
 function onDocumentFocusIn(event: FocusEvent) {
   const target = event.target as Node
   if (root.value?.contains(target) || panel.value?.contains(target)) return
@@ -335,20 +325,27 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: panel,
+  anchor: root,
+  onDismiss: (reason) => {
+    open.value = false
+    if (reason === 'escape') trigger.value?.focus({ preventScroll: true })
+  },
+})
+
 watch(open, (isOpen) => {
   if (isOpen) {
-    document.addEventListener('click', onDocumentClick)
     document.addEventListener('focusin', onDocumentFocusIn)
   } else {
     query.value = ''
     keyboard.reset()
-    document.removeEventListener('click', onDocumentClick)
     document.removeEventListener('focusin', onDocumentFocusIn)
   }
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('focusin', onDocumentFocusIn)
 })
 </script>
@@ -444,7 +441,7 @@ onBeforeUnmount(() => {
             ref="panel"
             class="m-tree-select__panel"
             :class="{ 'm-tree-select__panel--teleported': teleported }"
-            :style="teleported ? panelStyle : undefined"
+            :style="[teleported ? panelStyle : undefined, layerStyle]"
             @keydown="onTreeKeydown"
           >
             <input

@@ -1,7 +1,10 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { h, nextTick } from 'vue'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import MDialog from '../Dialog/Dialog.vue'
 import MSelect from './Select.vue'
+
+enableAutoUnmount(afterEach)
 
 const options = [
   { label: 'Small', value: 'sm' },
@@ -79,6 +82,43 @@ describe('muSelect', () => {
 
     expect(document.body.querySelector('.m-select__menu--teleported')).toBeTruthy()
     wrapper.unmount()
+  })
+
+  it('closes its popup before an owning dialog and layers above it', async () => {
+    const dialogOpen = ref(true)
+    const Host = defineComponent(() => () =>
+      h(
+        MDialog,
+        {
+          modelValue: dialogOpen.value,
+          'onUpdate:modelValue': (value: boolean) => {
+            dialogOpen.value = value
+          },
+          title: 'Nested select',
+        },
+        { default: () => h(MSelect, { options }) },
+      ),
+    )
+    const wrapper = mount(Host, { attachTo: document.body })
+    await nextTick()
+    const trigger = document.body.querySelector('[role="combobox"]') as HTMLElement
+    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+
+    const menu = document.body.querySelector('.m-select__menu') as HTMLElement
+    const backdrop = document.body.querySelector('.m-dialog-backdrop') as HTMLElement
+    expect(menu).toBeTruthy()
+    expect(Number(menu.style.zIndex)).toBeGreaterThan(Number(backdrop.style.zIndex))
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('.m-select__menu')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    expect(dialogOpen.value).toBe(true)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(dialogOpen.value).toBe(false)
   })
 
   it('clears the value when clearable is enabled', async () => {

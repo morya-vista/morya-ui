@@ -8,6 +8,7 @@ import {
     resolveOverlayTeleport,
 } from "../../shared/overlay";
 import { computeFloatingOverlayStyle } from "../../shared/overlayPlacement";
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
 import { useMId } from '../../shared/useMId'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -159,39 +160,31 @@ function updatePanelPosition() {
     );
 }
 
-function onDocumentClick(event: MouseEvent) {
-    const target = event.target as Node;
-    if (root.value?.contains(target) || panel.value?.contains(target)) return;
-    close();
-}
-
-function onKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") close();
-}
+const { layerStyle } = useAnchoredOverlay({
+    open: () => props.modelValue,
+    container: panel,
+    anchor: root,
+    onDismiss: close,
+});
 
 function onViewportChange() {
     if (props.modelValue) updatePanelPosition();
 }
 
 watch(
-    () => props.modelValue,
-    async (open, previousOpen) => {
+    () => [props.modelValue, teleported.value] as const,
+    async ([open, isTeleported], previous) => {
+        window.removeEventListener("resize", onViewportChange);
+        window.removeEventListener("scroll", onViewportChange, true);
+        if (open && isTeleported) {
+            window.addEventListener("resize", onViewportChange);
+            window.addEventListener("scroll", onViewportChange, true);
+        }
+        if (open && previous?.[0] !== true) emit("show");
+        if (!open && previous?.[0]) emit("hide");
         if (open) {
-            document.addEventListener("click", onDocumentClick);
-            document.addEventListener("keydown", onKeydown);
-            if (teleported.value) {
-                window.addEventListener("resize", onViewportChange);
-                window.addEventListener("scroll", onViewportChange, true);
-            }
-            emit("show");
             await nextTick();
-            updatePanelPosition();
-        } else {
-            document.removeEventListener("click", onDocumentClick);
-            document.removeEventListener("keydown", onKeydown);
-            window.removeEventListener("resize", onViewportChange);
-            window.removeEventListener("scroll", onViewportChange, true);
-            if (previousOpen) emit("hide");
+            if (props.modelValue && teleported.value) updatePanelPosition();
         }
     },
     { immediate: true },
@@ -199,8 +192,6 @@ watch(
 
 onBeforeUnmount(() => {
     clearHoverTimers();
-    document.removeEventListener("click", onDocumentClick);
-    document.removeEventListener("keydown", onKeydown);
     window.removeEventListener("resize", onViewportChange);
     window.removeEventListener("scroll", onViewportChange, true);
 });
@@ -237,7 +228,7 @@ onBeforeUnmount(() => {
             `m-popover__content--${placement}`,
             { 'm-popover__content--teleported': teleported },
           ]"
-          :style="teleported ? panelStyle : undefined"
+          :style="[teleported ? panelStyle : undefined, layerStyle]"
           role="dialog"
           @mouseenter="onPanelEnter"
           @mouseleave="onPanelLeave"

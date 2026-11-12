@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import type { MenuItem, MenuProps } from './types'
-import { computed, nextTick, onBeforeUnmount, provide, reactive, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, nextTick, provide, reactive, ref, useAttrs, useSlots, watch } from 'vue'
 import { useMConfig } from '../../shared/config'
 import { getLastPointer } from '../../shared/lastPointer'
 import {
@@ -16,8 +16,9 @@ import {
 } from '../../shared/menu'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
-import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
 import { useMotionTransition } from '../../theme/useMotionTransition'
 import MScrollbar from '../Scrollbar/Scrollbar.vue'
@@ -262,11 +263,6 @@ const keyboard = useMenuKeyboard({
     }
     activate(entry.item)
   },
-  onEscape: () => {
-    if (props.popup) emit('update:modelValue', false)
-    else closeAllFlyouts()
-  },
-  returnFocusTo: () => (props.popup ? (triggerEl.value?.querySelector('button, [tabindex]') ?? triggerEl.value) : null),
 })
 
 const activeKey = computed(() => flatEntries.value[keyboard.activeIndex.value]?.key ?? null)
@@ -353,24 +349,23 @@ provide(M_MENU_KEY, {
   tabindexForKey,
 })
 
-function onOutsideClick(event: MouseEvent) {
-  if (!props.popup || !props.modelValue) return
-  const target = event.target as Node
-  if (root.value?.contains(target)) return
-  if (triggerEl.value?.contains(target)) return
-  emit('update:modelValue', false)
-}
+const { layerStyle } = useAnchoredOverlay({
+  open: () => Boolean(props.popup && props.modelValue),
+  container: root,
+  anchor: triggerEl,
+  onDismiss: (reason) => {
+    closeAllFlyouts()
+    emit('update:modelValue', false)
+    if (reason === 'escape') focusTrigger()
+  },
+})
 
 watch(
   () => props.modelValue,
   (open) => {
     if (!props.popup) return
-    if (open) {
-      void nextTick(updatePopupPosition)
-      document.addEventListener('click', onOutsideClick)
-    } else {
-      document.removeEventListener('click', onOutsideClick)
-    }
+    if (open) void nextTick(updatePopupPosition)
+    else closeAllFlyouts()
   },
   { immediate: true },
 )
@@ -380,9 +375,6 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onOutsideClick)
-})
 
 const menuClass = computed(() => [
   'm-menu',
@@ -434,7 +426,7 @@ const popupPanelStyle = computed(() =>
           v-if="modelValue"
           ref="root"
           :class="menuClass"
-          :style="teleported ? popupPanelStyle : menuStyle"
+          :style="[teleported ? popupPanelStyle : menuStyle, layerStyle]"
           role="menu"
           @keydown="onMenuKeydown"
         >
@@ -457,7 +449,7 @@ const popupPanelStyle = computed(() =>
         ref="root"
         v-bind="rootAttrs"
         :class="menuClass"
-        :style="teleported ? { ...menuStyle, ...popupStyle } : menuStyle"
+        :style="[teleported ? { ...menuStyle, ...popupStyle } : menuStyle, layerStyle]"
         role="menu"
         @keydown="onMenuKeydown"
       >

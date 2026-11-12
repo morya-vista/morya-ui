@@ -1,12 +1,13 @@
 <script setup lang="ts">
 
 import type { ConfirmPopupProps } from './types'
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { allowAfterGuard } from '../../shared/asyncGuard'
 import { useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -94,28 +95,25 @@ function updatePosition() {
   }
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') reject()
-}
-
-function onDocumentClick(event: MouseEvent) {
-  if (panel.value?.contains(event.target as Node)) return
-  if (props.target?.contains(event.target as Node)) return
-  reject()
-}
+const { layerStyle } = useAnchoredOverlay({
+  open: () => props.modelValue,
+  container: panel,
+  anchor: () => props.target,
+  onDismiss: (reason) => {
+    if (pending.value) return
+    reject()
+    if (reason === 'escape') props.target?.focus({ preventScroll: true })
+  },
+})
 
 watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
-      document.addEventListener('keydown', onKeydown)
       await nextTick()
       updatePosition()
       panel.value?.focus()
-      window.setTimeout(() => document.addEventListener('click', onDocumentClick), 0)
     } else {
-      document.removeEventListener('keydown', onKeydown)
-      document.removeEventListener('click', onDocumentClick)
       if (panel.value?.contains(document.activeElement)) {
         props.target?.focus({ preventScroll: true })
       }
@@ -135,11 +133,6 @@ watch(
     if (props.modelValue) updatePosition()
   },
 )
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
-  document.removeEventListener('click', onDocumentClick)
-})
 
 const visible = computed(() => props.modelValue)
 const acceptText = computed(() => props.acceptLabel ?? locale.value.accept)
@@ -163,7 +156,7 @@ const acceptButtonProps = computed(() => {
         :class="{ 'm-confirm-popup--teleported': teleported }"
         role="alertdialog"
         tabindex="-1"
-        :style="panelStyle"
+        :style="[panelStyle, layerStyle]"
       >
         <div class="m-confirm-popup__message">
           <MIcon v-if="icon" class="m-confirm-popup__icon" :name="icon" size="sm" />

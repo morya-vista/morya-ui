@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import MCascadeSelect from './CascadeSelect.vue'
+
+enableAutoUnmount(afterEach)
 
 const options = [
   {
@@ -135,6 +137,20 @@ describe('muCascadeSelect', () => {
     expect(wrapper.find('.m-cascade-select__panel').exists()).toBe(false)
     expect(document.activeElement).toBe(triggerEl.element)
     wrapper.unmount()
+  })
+
+  it('closes on outside pointerdown', async () => {
+    const wrapper = mount(MCascadeSelect, {
+      props: { options, modelValue: null, teleport: false },
+      attachTo: document.body,
+    })
+    await wrapper.get('.m-cascade-select__trigger').trigger('click')
+    await nextTick()
+    expect(wrapper.find('.m-cascade-select__panel').exists()).toBe(true)
+
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.find('.m-cascade-select__panel').exists()).toBe(false)
   })
 
   it('renders invalid state with combobox semantics aligned to Select', () => {

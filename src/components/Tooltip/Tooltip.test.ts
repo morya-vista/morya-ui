@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import MTooltip from './Tooltip.vue'
+
+enableAutoUnmount(afterEach)
 
 const tooltipStyles = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), 'styles.css'),

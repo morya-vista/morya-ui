@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import MMenu from './Menu.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muMenu', () => {
   it('invokes command on item click', async () => {
@@ -224,6 +226,24 @@ describe('muMenu', () => {
     })
     const save = wrapper.get('.m-menu__item-content--selected')
     expect(save.attributes('aria-current')).toBe('page')
+  })
+
+  it('closes popup on outside pointerdown', async () => {
+    const wrapper = mount(MMenu, {
+      attachTo: document.body,
+      props: { popup: true, modelValue: true, model: [{ label: 'A' }], teleport: false },
+      slots: { default: '<button class="menu-trigger" type="button">Open</button>' },
+    })
+    await nextTick()
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+  })
+
+  it('does not register a static menu as a global overlay', () => {
+    mount(MMenu, { props: { model: [{ label: 'A' }] } })
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    document.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
   })
 
   it('closes popup on Escape and returns focus to the trigger', async () => {

@@ -6,9 +6,10 @@ import { useMLocale } from '../../locale'
 import { useConfiguredSize, useMConfig } from '../../shared/config'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
-import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { resolveIconSizeFromClass } from '../../shared/types'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
 import { useMId } from '../../shared/useMId'
 import { useMotionTransition } from '../../theme/useMotionTransition'
@@ -84,10 +85,6 @@ const keyboard = useMenuKeyboard({
     const item = props.model[index]
     if (item) activate(item)
   },
-  onEscape: () => {
-    open.value = false
-  },
-  returnFocusTo: trigger,
 })
 
 function focusActiveItem() {
@@ -143,12 +140,6 @@ function activate(item: SplitButtonItem) {
   trigger.value?.focus({ preventScroll: true })
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target) || menu.value?.contains(target)) return
-  open.value = false
-}
-
 function onDocumentFocusIn(event: FocusEvent) {
   const target = event.target as Node
   if (root.value?.contains(target) || menu.value?.contains(target)) return
@@ -164,20 +155,27 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: menu,
+  anchor: root,
+  onDismiss: (reason) => {
+    open.value = false
+    if (reason === 'escape') trigger.value?.focus({ preventScroll: true })
+  },
+})
+
 watch(open, (isOpen) => {
   if (isOpen) {
-    document.addEventListener('click', onDocumentClick)
     document.addEventListener('focusin', onDocumentFocusIn)
     void nextTick(() => updateMenuPosition())
   } else {
     keyboard.reset()
-    document.removeEventListener('click', onDocumentClick)
     document.removeEventListener('focusin', onDocumentFocusIn)
   }
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('focusin', onDocumentFocusIn)
 })
 </script>
@@ -220,7 +218,7 @@ onBeforeUnmount(() => {
           ref="menu"
           class="m-split-button__menu"
           :class="{ 'm-split-button__menu--teleported': teleported }"
-          :style="teleported ? menuStyle : undefined"
+          :style="[teleported ? menuStyle : undefined, layerStyle]"
           role="menu"
           @keydown="keyboard.onKeydown"
         >

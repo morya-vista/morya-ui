@@ -1,14 +1,15 @@
 <script setup lang="ts">
 
 import type { MenubarItem, MenubarProps } from './types'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useMConfig } from '../../shared/config'
 import { resolveMenuIcon, resolveMenuIconComponent } from '../../shared/menu'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
-import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
 import { useMenuKeyboard } from '../../shared/useMenuKeyboard'
 import { useMotionTransition } from '../../theme/useMotionTransition'
 import MIcon from '../Icon/Icon.vue'
@@ -38,6 +39,7 @@ const { transitionName, transitionCss } = useMotionTransition({
 const locale = useMLocale()
 const openIndex = ref<number | null>(null)
 const root = ref<HTMLElement | null>(null)
+const submenu = ref<HTMLElement | null>(null)
 const triggerEls = ref<(HTMLElement | null)[]>([])
 const submenuStyle = ref<Record<string, string>>({})
 const teleportTarget = computed(() => resolveOverlayTeleport(props, config.value.appendTo))
@@ -87,18 +89,6 @@ function pick(item: MenubarItem) {
   emit('select', item)
 }
 
-function toggle(index: number, item: MenubarItem) {
-  if (item.disabled) return
-  topKeyboard.setActive(index)
-  if (!item.items?.length) {
-    pick(item)
-    openIndex.value = null
-    return
-  }
-  openIndex.value = openIndex.value === index ? null : index
-  if (openIndex.value != null) void nextTick(() => updateSubmenuPosition())
-}
-
 const openItems = computed<MenubarItem[]>(() =>
   openIndex.value != null ? (props.model[openIndex.value]?.items ?? []) : [],
 )
@@ -114,6 +104,18 @@ const topKeyboard = useMenuKeyboard({
   },
 })
 
+function toggle(index: number, item: MenubarItem) {
+  if (item.disabled) return
+  topKeyboard.setActive(index)
+  if (!item.items?.length) {
+    pick(item)
+    openIndex.value = null
+    return
+  }
+  openIndex.value = openIndex.value === index ? null : index
+  if (openIndex.value != null) void nextTick(() => updateSubmenuPosition())
+}
+
 const subKeyboard = useMenuKeyboard({
   itemCount: () => openItems.value.length,
   isItemDisabled: (index) => Boolean(openItems.value[index]?.disabled),
@@ -128,18 +130,15 @@ function focusTop(index: number) {
   triggerEls.value[index]?.focus({ preventScroll: true })
 }
 
-function openSubmenuEl(): HTMLElement | null {
-  const local = root.value?.querySelector<HTMLElement>('.m-menubar__submenu')
-  if (local) return local
-  return document.querySelector<HTMLElement>('.m-menubar__submenu--teleported')
+function setSubmenuRef(el: unknown) {
+  submenu.value = el instanceof HTMLElement ? el : null
 }
 
 function focusActiveSubitem() {
   const index = subKeyboard.activeIndex.value
   if (index < 0) return
-  openSubmenuEl()
-    ?.querySelectorAll<HTMLElement>('.m-menubar__subitem')
-    [index]?.focus({ preventScroll: true })
+  const item = submenu.value?.querySelectorAll<HTMLElement>('.m-menubar__subitem')[index]
+  item?.focus({ preventScroll: true })
 }
 
 function closeSubmenu(restoreFocus = false) {
@@ -173,13 +172,6 @@ function moveTopLevel(delta: 1 | -1) {
 }
 
 function onTopKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    if (openIndex.value != null) {
-      event.preventDefault()
-      closeSubmenu(true)
-    }
-    return
-  }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const index = topKeyboard.activeIndex.value
@@ -198,11 +190,6 @@ function onTopKeydown(event: KeyboardEvent) {
 function onSubmenuKeydown(event: KeyboardEvent) {
   // Keep the event from bubbling to the top-level nav handler.
   event.stopPropagation()
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    closeSubmenu(true)
-    return
-  }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault()
     moveTopLevel(event.key === 'ArrowRight' ? 1 : -1)
@@ -224,14 +211,6 @@ watch(subKeyboard.activeIndex, () => {
   if (openIndex.value != null) focusActiveSubitem()
 })
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target)) return
-  const openSubmenu = document.querySelector('.m-menubar__submenu--teleported')
-  if (openSubmenu?.contains(target)) return
-  closeSubmenu()
-}
-
 function onViewportChange() {
   if (openIndex.value != null) updateSubmenuPosition()
 }
@@ -241,9 +220,11 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
+const { layerStyle } = useAnchoredOverlay({
+  open: () => openIndex.value !== null,
+  container: submenu,
+  anchor: root,
+  onDismiss: (reason) => closeSubmenu(reason === 'escape'),
 })
 </script>
 
@@ -283,9 +264,10 @@ onBeforeUnmount(() => {
         <Transition :name="transitionName" :css="transitionCss">
           <div
             v-if="item.items?.length && openIndex === index"
+            :ref="setSubmenuRef"
             class="m-menubar__submenu"
             :class="{ 'm-menubar__submenu--teleported': teleported }"
-            :style="teleported ? submenuStyle : undefined"
+            :style="[teleported ? submenuStyle : undefined, layerStyle]"
             role="menu"
             @keydown="onSubmenuKeydown"
           >

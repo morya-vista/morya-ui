@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DropdownItem } from './types'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import FlyoutSubmenu from '../../shared/FlyoutSubmenu.vue'
 import { menuNodeKey, resolveMenuIcon, resolveMenuIconComponent } from '../../shared/menu'
 import MIcon from '../Icon/Icon.vue'
@@ -40,6 +40,7 @@ function clearHideTimer() {
 function scheduleClose() {
   clearHideTimer()
   hideTimer = setTimeout(() => {
+    hideTimer = undefined
     openValue.value = null
     openAnchor.value = null
   }, 150)
@@ -87,6 +88,8 @@ function onSubmenuEnter() {
   clearHideTimer()
   emit('submenuEnter')
 }
+
+onBeforeUnmount(clearHideTimer)
 
 function onSubmenuLeave() {
   scheduleClose()

@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import MSpeedDial from './SpeedDial.vue'
+
+enableAutoUnmount(afterEach)
 
 describe('muSpeedDial', () => {
   it('toggles open state', async () => {
@@ -44,7 +46,7 @@ describe('muSpeedDial', () => {
       attachTo: document.body,
       props: {
         modelValue: false,
-        direction: 'up',
+        direction: 'up' as const,
         teleport: false,
         model: [{ label: 'Edit' }, { label: 'Delete' }, { label: 'Share' }],
         'onUpdate:modelValue': (value: boolean) => wrapper.setProps({ modelValue: value }),
@@ -72,7 +74,7 @@ describe('muSpeedDial', () => {
     wrapper.unmount()
   })
 
-  it('closes when clicking outside', async () => {
+  it('closes on outside pointerdown', async () => {
     const wrapper = mount(MSpeedDial, {
       attachTo: document.body,
       props: {
@@ -83,7 +85,7 @@ describe('muSpeedDial', () => {
       },
     })
     await nextTick()
-    document.body.click()
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
     await nextTick()
     expect(wrapper.props('modelValue')).toBe(false)
     wrapper.unmount()

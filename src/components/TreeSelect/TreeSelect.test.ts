@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import MTreeSelect from './TreeSelect.vue'
+
+enableAutoUnmount(afterEach)
 
 const options = [
   {
@@ -115,6 +117,29 @@ describe('muTreeSelect', () => {
     expect(wrapper.find('.m-tree-select__panel').exists()).toBe(false)
     expect(document.activeElement).toBe(triggerEl.element)
     wrapper.unmount()
+  })
+
+  it('closes on outside pointerdown and when focus leaves the component', async () => {
+    const wrapper = mount(MTreeSelect, {
+      props: { options, modelValue: null, teleport: false },
+      attachTo: document.body,
+    })
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    const trigger = wrapper.get('.m-tree-select__trigger')
+
+    await trigger.trigger('click')
+    await nextTick()
+    outside.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }))
+    await nextTick()
+    expect(wrapper.find('.m-tree-select__panel').exists()).toBe(false)
+
+    await trigger.trigger('click')
+    await nextTick()
+    outside.focus()
+    await nextTick()
+    expect(wrapper.find('.m-tree-select__panel').exists()).toBe(false)
+    outside.remove()
   })
 
   it('exposes treeitem aria state', async () => {

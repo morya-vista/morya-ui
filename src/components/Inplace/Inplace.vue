@@ -1,7 +1,8 @@
 <script setup lang="ts">
 
 import type { InplaceEmits, InplaceProps } from './types'
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useRootParts } from '../../shared/useComponentAttrs'
 defineOptions({ inheritAttrs: false })
 
@@ -37,18 +38,19 @@ function deactivate() {
   emit('update:modelValue', false)
 }
 
-function onDocumentKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || !props.closeOnEsc) return
-  event.preventDefault()
-  deactivate()
-  void nextTick(() => display.value?.focus({ preventScroll: true }))
-}
-
-function onDocumentClick(event: MouseEvent) {
-  if (!props.closeOnOutsideClick) return
-  if (root.value?.contains(event.target as Node)) return
-  deactivate()
-}
+useAnchoredOverlay({
+  open: () => props.modelValue,
+  container: root,
+  anchor: root,
+  closeOnEscape: () => props.closeOnEsc,
+  closeOnOutside: () => props.closeOnOutsideClick,
+  dismissalBarrier: false,
+  focusNeutral: true,
+  onDismiss: (reason) => {
+    deactivate()
+    if (reason === 'escape') void nextTick(() => display.value?.focus({ preventScroll: true }))
+  },
+})
 
 watch(
   () => props.modelValue,
@@ -59,22 +61,6 @@ watch(
   },
 )
 
-watch(
-  () => [props.modelValue, props.closeOnEsc, props.closeOnOutsideClick] as const,
-  ([open]) => {
-    document.removeEventListener('keydown', onDocumentKeydown)
-    document.removeEventListener('click', onDocumentClick)
-    if (!open) return
-    document.addEventListener('keydown', onDocumentKeydown)
-    window.setTimeout(() => document.addEventListener('click', onDocumentClick), 0)
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onDocumentKeydown)
-  document.removeEventListener('click', onDocumentClick)
-})
 
 defineExpose({ activate, deactivate })
 </script>

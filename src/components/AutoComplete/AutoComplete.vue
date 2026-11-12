@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import type { AutoCompleteOption, AutoCompleteProps, AutoCompleteSuggestion } from './types'
 import type { VirtualScrollerExpose } from '../VirtualScroller/types'
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import type { AutoCompleteOption, AutoCompleteProps, AutoCompleteSuggestion } from './types'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useConfiguredSize, useMConfig } from '../../shared/config'
 import { filterItemsByLabelOrValue } from '../../shared/filterByQuery'
 import { isOverlayTeleported, resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
+import { useAnchoredOverlay } from '../../shared/useAnchoredOverlay'
 import { useFieldParts } from '../../shared/useComponentAttrs'
 import { useFieldFeedback } from '../../shared/useFieldFeedback'
 import { useFloatingViewportSync } from '../../shared/useFloatingViewportSync'
@@ -17,8 +18,6 @@ import MScrollbar from '../Scrollbar/Scrollbar.vue'
 import MVirtualScroller from '../VirtualScroller/VirtualScroller.vue'
 
 defineOptions({ inheritAttrs: false })
-
-const VIRTUAL_AUTO_THRESHOLD = 80
 
 const props = withDefaults(defineProps<AutoCompleteProps>(), {
   transition: undefined,
@@ -39,6 +38,8 @@ const emit = defineEmits<{
   (event: 'complete', query: string): void
   (event: 'clear'): void
 }>()
+
+const VIRTUAL_AUTO_THRESHOLD = 80
 
 const attrs = useAttrs()
 const { rootAttrs, controlAttrs } = useFieldParts(attrs, () => props.pt)
@@ -154,10 +155,7 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   if (!open.value) return
-  if (event.key === 'Escape') {
-    open.value = false
-    return
-  }
+
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const length = filtered.value.length
@@ -176,11 +174,6 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-function onDocumentClick(event: MouseEvent) {
-  const target = event.target as Node
-  if (root.value?.contains(target) || panel.value?.contains(target)) return
-  open.value = false
-}
 
 function onViewportChange() {
   if (open.value) updatePanelPosition()
@@ -191,19 +184,24 @@ useFloatingViewportSync(
   onViewportChange,
 )
 
+const { layerStyle } = useAnchoredOverlay({
+  open,
+  container: panel,
+  anchor: root,
+  onDismiss: () => {
+    open.value = false
+  },
+})
+
 watch(highlight, (index) => {
   if (!useVirtualMenu.value || index < 0) return
   virtualList.value?.scrollToIndex(index)
 })
 
 watch(open, async (isOpen) => {
-  if (isOpen) {
-    document.addEventListener('click', onDocumentClick)
-    await nextTick()
-    updatePanelPosition()
-  } else {
-    document.removeEventListener('click', onDocumentClick)
-  }
+  if (!isOpen) return
+  await nextTick()
+  updatePanelPosition()
 })
 
 watch(filtered, (items) => {
@@ -211,9 +209,6 @@ watch(filtered, (items) => {
   else if (highlight.value >= items.length) highlight.value = 0
 })
 
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-})
 
 const panelOpen = computed(() => open.value)
 </script>
@@ -272,7 +267,7 @@ const panelOpen = computed(() => open.value)
             ref="panel"
             class="m-auto-complete__panel"
             :class="{ 'm-auto-complete__panel--teleported': teleported }"
-            :style="teleported ? panelStyle : undefined"
+            :style="[teleported ? panelStyle : undefined, layerStyle]"
           >
             <MVirtualScroller
               v-if="useVirtualMenu && filtered.length && !loading"
