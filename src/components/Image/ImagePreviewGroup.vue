@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ImagePreviewGroupProps } from './types'
-import { computed, onBeforeUnmount, provide, ref, useAttrs, watch } from 'vue'
+import { computed, provide, ref, useAttrs } from 'vue'
 import { useMLocale } from '../../locale'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useModalOverlay } from '../../shared/useModalOverlay'
 import MIcon from '../Icon/Icon.vue'
 import { IMAGE_PREVIEW_GROUP_KEY } from './types'
 
@@ -16,9 +17,11 @@ const locale = useMLocale()
 let nextId = 0
 const entries = ref<Array<{ id: number; src: string }>>([])
 const previewOpen = ref(false)
+const previewRef = ref<HTMLElement | null>(null)
 const activeIndex = ref(0)
 
 const images = computed(() => entries.value.map((e) => e.src))
+const previewVisible = computed(() => previewOpen.value && images.value.length > 0)
 
 function register(src: string): number {
   const id = nextId++
@@ -51,18 +54,22 @@ function next() {
   activeIndex.value = (activeIndex.value + 1) % images.value.length
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (!previewOpen.value) return
-  if (event.key === 'Escape') close()
-  if (event.key === 'ArrowLeft') prev()
-  if (event.key === 'ArrowRight') next()
+function onPreviewKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    prev()
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    next()
+  }
 }
 
-watch(previewOpen, (open) => {
-  if (open) document.addEventListener('keydown', onKeydown)
-  else document.removeEventListener('keydown', onKeydown)
+const { layerStyle } = useModalOverlay({
+  open: previewVisible,
+  container: previewRef,
+  blockScroll: true,
+  onEscape: close,
 })
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 provide(IMAGE_PREVIEW_GROUP_KEY, {
   register,
@@ -82,12 +89,16 @@ provide(IMAGE_PREVIEW_GROUP_KEY, {
     <slot />
     <Teleport to="body">
       <div
-        v-if="previewOpen && images.length"
+        v-if="previewVisible"
+        ref="previewRef"
         class="m-image-preview"
         role="dialog"
         aria-modal="true"
+        tabindex="-1"
         :aria-label="locale.previewFile"
+        :style="layerStyle"
         @click.self="close"
+        @keydown="onPreviewKeydown"
       >
         <button
           type="button"

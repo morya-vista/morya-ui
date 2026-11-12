@@ -13,6 +13,7 @@ import { useMConfig } from '../../shared/config'
 import { resolveOverlayTeleport } from '../../shared/overlay'
 import { computeFloatingOverlayStyle } from '../../shared/overlayPlacement'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useModalOverlay } from '../../shared/useModalOverlay'
 import MButton from '../Button/Button.vue'
 import MIcon from '../Icon/Icon.vue'
 
@@ -134,12 +135,6 @@ function onScrollOrResize() {
 }
 
 function onTourKeydown(event: KeyboardEvent) {
-  if (!isOpen.value) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    setOpen(false)
-    return
-  }
   if (event.key === 'ArrowRight') {
     event.preventDefault()
     goNext()
@@ -156,11 +151,9 @@ watch(isOpen, (open) => {
     scheduleLayout()
     window.addEventListener('scroll', onScrollOrResize, true)
     window.addEventListener('resize', onScrollOrResize)
-    document.addEventListener('keydown', onTourKeydown)
   } else {
     window.removeEventListener('scroll', onScrollOrResize, true)
     window.removeEventListener('resize', onScrollOrResize)
-    document.removeEventListener('keydown', onTourKeydown)
   }
 }, { immediate: true })
 
@@ -171,7 +164,6 @@ watch(stepIndex, () => {
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScrollOrResize, true)
   window.removeEventListener('resize', onScrollOrResize)
-  document.removeEventListener('keydown', onTourKeydown)
   cancelAnimationFrame(raf)
 })
 
@@ -199,6 +191,18 @@ function goNext() {
 }
 
 const isLast = computed(() => stepIndex.value >= totalSteps.value - 1)
+
+const { layerStyle: overlayLayerStyle } = useModalOverlay({
+  open: isOpen,
+  container: panelRef,
+  onEscape: () => setOpen(false),
+})
+
+const tourStyle = computed(() => {
+  const style = { ...overlayLayerStyle.value }
+  if (props.zIndex !== undefined) style.zIndex = props.zIndex
+  return style
+})
 </script>
 
 <template>
@@ -210,7 +214,7 @@ const isLast = computed(() => stepIndex.value >= totalSteps.value - 1)
     <div
       v-bind="rootAttrs"
       class="m-tour"
-      :style="{ zIndex: overlayZ }"
+      :style="tourStyle"
       role="dialog"
       aria-modal="true"
     >
@@ -231,6 +235,8 @@ const isLast = computed(() => stepIndex.value >= totalSteps.value - 1)
         class="m-tour__panel"
         :class="[`m-tour__panel--${panelType}`]"
         :style="panelStyle"
+        tabindex="-1"
+        @keydown="onTourKeydown"
       >
         <button
           type="button"
@@ -280,7 +286,7 @@ const isLast = computed(() => stepIndex.value >= totalSteps.value - 1)
             >
               {{ currentStep?.prevButtonProps?.children ?? labels.prev }}
             </MButton>
-            <MButton size="small" @click="goNext" :type="panelType === 'primary' ? 'primary' : 'default'">
+            <MButton size="small" :type="panelType === 'primary' ? 'primary' : 'default'" @click="goNext">
               {{ isLast
                 ? (currentStep?.nextButtonProps?.children ?? labels.finish)
                 : (currentStep?.nextButtonProps?.children ?? labels.next) }}

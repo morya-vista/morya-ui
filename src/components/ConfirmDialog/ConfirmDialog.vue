@@ -115,7 +115,7 @@ watch(
   },
 )
 
-useModalOverlay({
+const { layerStyle: overlayLayerStyle } = useModalOverlay({
   open: toRef(props, 'modelValue'),
   container: dialogElement,
   closeOnEsc: () => props.closeOnEsc,
@@ -133,7 +133,7 @@ useModalOverlay({
         v-if="modelValue"
         v-bind="rootAttrs"
         class="m-dialog-backdrop m-dialog-backdrop--center m-dialog-backdrop--modal"
-        :style="zoomStyle"
+        :style="[zoomStyle, overlayLayerStyle]"
       >
         <div class="m-dialog-zoom" @click.self="onOutsideClick">
           <section

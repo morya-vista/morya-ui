@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { setLastPointer } from '../../shared/lastPointer'
 import MDialog from './Dialog.vue'
@@ -497,6 +497,25 @@ describe('muDialog', () => {
     await (wrapper.vm as { resetPosition: () => void }).resetPosition()
     await nextTick()
     expect(panel.style.transform).toBe('')
+    wrapper.unmount()
+  })
+
+  it('removes every drag listener when pointer interaction ends', async () => {
+    const wrapper = mount(MDialog, {
+      attachTo: document.body,
+      props: { modelValue: true, title: 'Drag cleanup', draggable: true, transition: false },
+    })
+    await nextTick()
+    const header = document.body.querySelector('.m-dialog__header') as HTMLElement
+    const removeDocumentListener = vi.spyOn(document, 'removeEventListener')
+
+    header.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+    removeDocumentListener.mockClear()
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+
+    expect(removeDocumentListener).toHaveBeenCalledWith('pointermove', expect.any(Function))
+    expect(removeDocumentListener).toHaveBeenCalledWith('pointerup', expect.any(Function))
+    expect(removeDocumentListener).toHaveBeenCalledWith('pointercancel', expect.any(Function))
     wrapper.unmount()
   })
 

@@ -84,7 +84,7 @@ function onPanelKeydown(event: KeyboardEvent) {
   }
 }
 
-useModalOverlay({
+const { layerStyle: overlayLayerStyle } = useModalOverlay({
   open: toRef(props, 'modelValue'),
   container: panelRef,
   blockScroll: true,
@@ -113,7 +113,13 @@ watch(filtered, () => {
 <template>
   <Teleport :to="teleportTarget.to" :disabled="teleportTarget.disabled">
     <Transition :name="transitionName" :css="transitionCss">
-      <div v-if="modelValue" v-bind="rootAttrs" class="m-command-menu-backdrop" @click.self="close">
+      <div
+        v-if="modelValue"
+        v-bind="rootAttrs"
+        class="m-command-menu-backdrop"
+        :style="overlayLayerStyle"
+        @click.self="close"
+      >
         <div
           ref="panelRef"
           class="m-command-menu"

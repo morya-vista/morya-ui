@@ -3,6 +3,7 @@ import type { ImageProps } from './types'
 import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useModalOverlay } from '../../shared/useModalOverlay'
 import MIcon from '../Icon/Icon.vue'
 import { IMAGE_PREVIEW_GROUP_KEY } from './types'
 
@@ -20,6 +21,7 @@ const locale = useMLocale()
 const group = inject(IMAGE_PREVIEW_GROUP_KEY, null)
 
 const localOpen = ref(false)
+const previewRef = ref<HTMLElement | null>(null)
 const registrationId = ref<number | null>(null)
 
 const previewSrc = computed(() => props.previewSrc || props.src)
@@ -69,17 +71,11 @@ function closeLocal() {
   localOpen.value = false
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeLocal()
-}
-
-watch(localOpen, (open) => {
-  if (open) document.addEventListener('keydown', onKeydown)
-  else document.removeEventListener('keydown', onKeydown)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
+const { layerStyle } = useModalOverlay({
+  open: localOpen,
+  container: previewRef,
+  blockScroll: true,
+  onEscape: closeLocal,
 })
 </script>
 
@@ -113,10 +109,13 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <div
         v-if="localOpen"
+        ref="previewRef"
         class="m-image-preview"
         role="dialog"
         aria-modal="true"
+        tabindex="-1"
         :aria-label="locale.previewFile"
+        :style="layerStyle"
         @click.self="closeLocal"
       >
         <button

@@ -96,7 +96,7 @@ function onOutsideClick() {
   if (isDismissableMask.value) void close()
 }
 
-useModalOverlay({
+const { layerStyle: overlayLayerStyle } = useModalOverlay({
   open: toRef(props, 'modelValue'),
   container: drawerElement,
   closeOnEsc: () => props.closeOnEsc,
@@ -117,6 +117,7 @@ useModalOverlay({
         v-bind="rootAttrs"
         class="m-drawer-backdrop"
         :class="{ 'm-drawer-backdrop--modal': modal }"
+        :style="overlayLayerStyle"
         @click.self="onOutsideClick"
       >
         <aside

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { CSSProperties } from 'vue'
 import type { IconName } from '../Icon/types'
 import type { DialogProps } from './types'
 import {
@@ -211,6 +212,7 @@ function onDragPointerDown(event: PointerEvent) {
     offsetY: dragOffset.value?.y ?? 0,
   }
   isDragging.value = true
+  removeDragListeners()
   document.addEventListener('pointermove', onDragPointerMove, { passive: false })
   document.addEventListener('pointerup', onDragPointerUp, { once: true })
   document.addEventListener('pointercancel', onDragPointerUp, { once: true })
@@ -227,10 +229,16 @@ function onDragPointerMove(event: PointerEvent) {
   scheduleDragStyle()
 }
 
+function removeDragListeners() {
+  document.removeEventListener('pointermove', onDragPointerMove)
+  document.removeEventListener('pointerup', onDragPointerUp)
+  document.removeEventListener('pointercancel', onDragPointerUp)
+}
+
 function onDragPointerUp() {
   dragStart = null
   isDragging.value = false
-  document.removeEventListener('pointermove', onDragPointerMove)
+  removeDragListeners()
 }
 
 function resetDrag() {
@@ -245,7 +253,7 @@ function resetDrag() {
 
 onBeforeUnmount(() => {
   if (rafId) cancelAnimationFrame(rafId)
-  document.removeEventListener('pointermove', onDragPointerMove)
+  removeDragListeners()
 })
 
 // —— Transition / motion ————————————————————————————
@@ -284,15 +292,6 @@ const positiveButtonProps = computed(() => {
 })
 const busy = computed(() => pending.value != null)
 const dialogAriaLabel = computed(() => props.ariaLabel ?? dialogTitle.value)
-const backdropStyle = computed(() => {
-  const style: Record<string, string> = {
-    '--m-dialog-origin-x': `${origin.value.x}px`,
-    '--m-dialog-origin-y': `${origin.value.y}px`,
-  }
-  if (props.zIndex !== undefined) style.zIndex = String(props.zIndex)
-  return style
-})
-
 // —— Fullscreen / maximized unification ————————————————
 // `fullscreen` prop is the external source of truth; `maximized` ref tracks
 // user clicks on the header toggle. We treat "fullscreen-like" as either
@@ -416,7 +415,7 @@ function onOutsideClick() {
   if (isDismissableMask.value) void dismiss()
 }
 
-useModalOverlay({
+const { layerStyle: overlayLayerStyle } = useModalOverlay({
   open: internalVisible,
   container: dialogElement,
   closeOnEsc: toRef(props, 'closeOnEsc'),
@@ -430,6 +429,16 @@ useModalOverlay({
     resetDrag()
     emit('hide')
   },
+})
+
+const backdropStyle = computed<CSSProperties>(() => {
+  const style: CSSProperties = {
+    ...overlayLayerStyle.value,
+    '--m-dialog-origin-x': `${origin.value.x}px`,
+    '--m-dialog-origin-y': `${origin.value.y}px`,
+  }
+  if (props.zIndex !== undefined) style.zIndex = props.zIndex
+  return style
 })
 
 function onAfterEnter() {
