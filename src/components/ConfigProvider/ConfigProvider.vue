@@ -9,8 +9,8 @@ import {
   provideMConfig,
 } from '../../shared/config'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { applyDensity, applyReducedMotionPolicy, applyTheme, getPreferredTheme } from '../../theme'
 import { createTheme } from '../../theme/createTheme'
-import { applyDensity, applyReducedMotionPolicy, applyTheme, getPreferredTheme  } from '../../theme'
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
@@ -140,6 +140,9 @@ onBeforeUnmount(clearThemeStyles)
 let previousDensity: string | undefined
 let previousZBase: string | undefined
 let previousTheme: string | undefined
+let hasDensitySnapshot = false
+let hasZBaseSnapshot = false
+let hasThemeSnapshot = false
 let previousIgnoreReducedMotion: string | undefined
 let systemMedia: MediaQueryList | null = null
 
@@ -158,19 +161,52 @@ function syncReducedMotionPolicy() {
   applyReducedMotionPolicy(resolved.value.respectReducedMotion)
 }
 
+function restoreGlobalSideEffects() {
+  if (typeof document === 'undefined') return
+  if (hasDensitySnapshot) {
+    if (previousDensity) document.documentElement.dataset.mDensity = previousDensity
+    else delete document.documentElement.dataset.mDensity
+    hasDensitySnapshot = false
+  }
+  if (hasZBaseSnapshot) {
+    if (previousZBase) document.documentElement.style.setProperty('--m-z-base', previousZBase)
+    else document.documentElement.style.removeProperty('--m-z-base')
+    hasZBaseSnapshot = false
+  }
+  if (hasThemeSnapshot) {
+    if (previousTheme) document.documentElement.dataset.theme = previousTheme
+    else delete document.documentElement.dataset.theme
+    hasThemeSnapshot = false
+  }
+}
+
 function syncGlobalSideEffects() {
-  if (!applyGlobal.value || typeof document === 'undefined') return
+  if (typeof document === 'undefined') return
+  if (!applyGlobal.value) {
+    restoreGlobalSideEffects()
+    clearSystemThemeListener()
+    return
+  }
   const { density, zIndex, theme } = resolved.value
   if (density) {
-    previousDensity = document.documentElement.dataset.mDensity
+    if (!hasDensitySnapshot) {
+      previousDensity = document.documentElement.dataset.mDensity
+      hasDensitySnapshot = true
+    }
     applyDensity(density)
   }
   if (zIndex != null) {
-    previousZBase = document.documentElement.style.getPropertyValue('--m-z-base')
+    if (!hasZBaseSnapshot) {
+      previousZBase = document.documentElement.style.getPropertyValue('--m-z-base')
+      hasZBaseSnapshot = true
+    }
     document.documentElement.style.setProperty('--m-z-base', String(zIndex))
   }
   if (theme !== undefined) {
-    previousTheme = document.documentElement.dataset.theme
+    if (!hasThemeSnapshot) {
+      previousTheme = document.documentElement.dataset.theme
+      hasThemeSnapshot = true
+    }
     applyTheme(theme === 'system' ? getPreferredTheme() : theme)
   }
   if (theme === 'system' && typeof window !== 'undefined') {
@@ -206,22 +242,7 @@ onBeforeUnmount(() => {
       delete document.documentElement.dataset.mIgnoreReducedMotion
     }
   }
-  if (!applyGlobal.value) {
-    clearSystemThemeListener()
-    return
-  }
-  if (previousDensity !== undefined) {
-    if (previousDensity) document.documentElement.dataset.mDensity = previousDensity
-    else delete document.documentElement.dataset.mDensity
-  }
-  if (previousZBase !== undefined) {
-    if (previousZBase) document.documentElement.style.setProperty('--m-z-base', previousZBase)
-    else document.documentElement.style.removeProperty('--m-z-base')
-  }
-  if (previousTheme !== undefined) {
-    if (previousTheme) document.documentElement.dataset.theme = previousTheme
-    else delete document.documentElement.dataset.theme
-  }
+  restoreGlobalSideEffects()
   clearSystemThemeListener()
 })
 </script>

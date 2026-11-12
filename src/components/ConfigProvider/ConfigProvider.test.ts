@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createMoryaUI, useMConfig } from '../../shared/config'
 import { applyTheme } from '../../theme'
@@ -186,6 +186,43 @@ describe('muConfigProvider', () => {
     expect(document.documentElement.style.getPropertyValue('--m-z-base')).toBe('2400')
     wrapper.unmount()
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('restores global values and removes the system listener when global application is disabled', async () => {
+    const root = document.documentElement
+    root.dataset.mDensity = 'comfortable'
+    root.dataset.theme = 'light'
+    root.style.setProperty('--m-z-base', '1000')
+    const addMediaListener = vi.fn()
+    const removeMediaListener = vi.fn()
+    const media = {
+      matches: true,
+      addEventListener: addMediaListener,
+      removeEventListener: removeMediaListener,
+    } as unknown as MediaQueryList
+    vi.spyOn(window, 'matchMedia').mockReturnValue(media)
+    const wrapper = mount(MConfigProvider, {
+      props: {
+        density: 'compact',
+        theme: 'system',
+        zIndex: 2400,
+        globalDensity: true,
+      },
+      slots: { default: () => h('span', 'x') },
+    })
+    await nextTick()
+    expect(addMediaListener).toHaveBeenCalledWith('change', expect.any(Function))
+
+    await wrapper.setProps({ density: 'spacious', zIndex: 2500 })
+    expect(root.dataset.mDensity).toBe('spacious')
+    expect(root.style.getPropertyValue('--m-z-base')).toBe('2500')
+    await wrapper.setProps({ globalDensity: false })
+
+    expect(removeMediaListener).toHaveBeenCalledWith('change', expect.any(Function))
+    expect(root.dataset.mDensity).toBe('comfortable')
+    expect(root.dataset.theme).toBe('light')
+    expect(root.style.getPropertyValue('--m-z-base')).toBe('1000')
+    wrapper.unmount()
   })
 
   it('cleans up z-index base on unmount', async () => {
