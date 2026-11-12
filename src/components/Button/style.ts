@@ -1,5 +1,4 @@
 import '../../theme/styles.css'
 import '../../styles/base.css'
-import '../ConfigProvider/styles.css'
 import '../Icon/styles.css'
 import './styles.css'

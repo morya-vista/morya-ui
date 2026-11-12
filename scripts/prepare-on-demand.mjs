@@ -1,32 +1,14 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createComponentStyleManifest, toComponentStyleImport } from './component-style-manifest.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const compsDir = join(root, 'src/components')
-
-const comps = readdirSync(compsDir)
-  .filter((f) => statSync(join(compsDir, f)).isDirectory())
-  .sort()
-
-const re = /import\s[^'"]*from\s+['"]\.\.\/([A-Z][a-zA-Z]+)\//g
-
-const deps = {}
-for (const c of comps) {
-  const files = readdirSync(join(compsDir, c))
-  const set = new Set()
-  for (const f of files) {
-    if (!/\.(vue|ts)$/.test(f) || f === 'index.ts' || f === 'style.ts') continue
-    const text = readFileSync(join(compsDir, c, f), 'utf8')
-    let m
-    while ((m = re.exec(text)) !== null) set.add(m[1])
-  }
-  deps[c] = [...set].sort()
-}
-
-const PICKER_SUFFIX_COMPONENTS = new Set(['Select', 'TreeSelect', 'CascadeSelect'])
-const SELECT_OVERLAY_COMPONENTS = new Set(['Select', 'AutoComplete', 'CascadeSelect', 'TreeSelect'])
-const STYLE_IMPORT_RE = /^import\s+['"]\.\/style['"]\s*;?\s*\r?\n/gm
+const src = join(root, 'src')
+const compsDir = join(src, 'components')
+const manifest = createComponentStyleManifest(src)
+const comps = manifest.map((entry) => entry.folder)
+const STYLE_IMPORT_RE = /^import[ \t]+['"]\.\/style['"];?[ \t]*\r?\n/gm
 
 function writeIfChanged(path, next) {
   if (existsSync(path) && readFileSync(path, 'utf8') === next) return false
@@ -38,29 +20,11 @@ let styleWrites = 0
 let indexWrites = 0
 
 // Generate style.ts (idempotent: skip write when content is unchanged)
-for (const c of comps) {
-  const lines = [
-    "import '../../theme/styles.css'",
-    "import '../../styles/base.css'",
-  ]
-  if (PICKER_SUFFIX_COMPONENTS.has(c)) {
-    lines.push(
-      "import '../../shared/styles/control-suffix.css'",
-      "import '../../shared/styles/control-affix-icon.css'",
-    )
-  }
-  if (SELECT_OVERLAY_COMPONENTS.has(c)) {
-    lines.push("import '../../shared/styles/select-overlay.css'")
-  }
-  for (const dep of deps[c]) {
-    if (existsSync(join(compsDir, dep, 'styles.css'))) {
-      lines.push(`import '../${dep}/styles.css'`)
-    }
-  }
-  if (existsSync(join(compsDir, c, 'styles.css'))) {
-    lines.push("import './styles.css'")
-  }
-  if (writeIfChanged(join(compsDir, c, 'style.ts'), `${lines.join('\n')}\n`)) {
+for (const entry of manifest) {
+  const lines = entry.sheets.map(
+    (sheet) => `import '${toComponentStyleImport(src, entry.folder, sheet)}'`,
+  )
+  if (writeIfChanged(join(compsDir, entry.folder, 'style.ts'), `${lines.join('\n')}\n`)) {
     styleWrites += 1
   }
 }
@@ -71,7 +35,7 @@ for (const c of comps) {
   const stylePath = join(compsDir, c, 'style.ts')
   if (!existsSync(indexPath)) continue
 
-  let code = readFileSync(indexPath, 'utf8')
+  const code = readFileSync(indexPath, 'utf8')
   const withoutStyleImports = code.replace(STYLE_IMPORT_RE, '')
   const next = existsSync(stylePath)
     ? `import './style'\n${withoutStyleImports}`
