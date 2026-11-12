@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { PageFiltersProps } from './types'
-import { computed, useAttrs, useId, useSlots } from 'vue'
+import { computed, useAttrs, useSlots } from 'vue'
 import { useMLocale } from '../../locale'
 import { useRootParts } from '../../shared/useComponentAttrs'
+import { useMId } from '../../shared/useMId'
 import MButton from '../Button/Button.vue'
 
 defineOptions({ name: 'MPageFilters', inheritAttrs: false })
@@ -17,7 +18,7 @@ const emit = defineEmits<{ (event: 'update:expanded', value: boolean): void }>()
 
 const slots = useSlots()
 const locale = useMLocale()
-const advancedId = useId()
+const advancedId = useMId('m-page-filters')
 const attrs = useAttrs()
 const { rootAttrs } = useRootParts(attrs, () => props.pt)
 

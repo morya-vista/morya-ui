@@ -90,6 +90,22 @@ describe('mPageFilters', () => {
     expect(toggle.html()).toMatch(/chevron-up|m-icon/)
   })
 
+  it('links each advanced panel to its toggle with a unique id', () => {
+    const mountExpandedFilters = () => mount(MPageFilters, {
+      props: { collapsible: true, expanded: true },
+      slots: { advanced: '<span>Advanced</span>' },
+    })
+    const first = mountExpandedFilters()
+    const second = mountExpandedFilters()
+    const firstPanelId = first.find('.m-page-filters__advanced').attributes('id')
+    const secondPanelId = second.find('.m-page-filters__advanced').attributes('id')
+
+    expect(first.find('.m-page-filters__toggle').attributes('aria-controls')).toBe(firstPanelId)
+    expect(second.find('.m-page-filters__toggle').attributes('aria-controls')).toBe(secondPanelId)
+    expect(firstPanelId).toBeTruthy()
+    expect(secondPanelId).not.toBe(firstPanelId)
+  })
+
   it('renders query actions in the trailing cluster', () => {
     const wrapper = mount(MPageFilters, {
       props: { ariaLabel: 'Filters' },
