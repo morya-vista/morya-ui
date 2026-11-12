@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -158,7 +159,13 @@ more
       path.join(repoRoot, "src/components/Button/docs/index.md"),
       { title: "Button", description: "按钮用于触发即时动作。" },
     );
+    const buttonEnMeta = parseYamlFrontmatter(
+      readFileSync(
+        path.join(repoRoot, "src/components/Button/docs/index.en.md"),
+        "utf8",
+      ),
+    );
     assert.equal(buttonMeta.title, "Button");
-    assert.match(buttonMeta.description, /Button triggers/);
+    assert.equal(buttonMeta.description, buttonEnMeta.description);
   });
 });

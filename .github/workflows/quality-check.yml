@@ -4,30 +4,32 @@ on:
   pull_request:
     paths:
       - "src/**"
-      - "scripts/check-size-limit.*"
-      - "scripts/docs-smoke.*"
-      - "scripts/visual-regression.mjs"
-      - "scripts/docs-seo.mjs"
+      - "scripts/**"
+      - "packages/**"
+      - "playground/**"
       - "tests/visual/**"
-      - ".size-limit.json"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "tsconfig.json"
-      - "vitest.config.ts"
+      - .github/workflows/quality-check.yml
+      - .size-limit.json
+      - package.json
+      - pnpm-lock.yaml
+      - tsconfig.json
+      - vite.config.ts
+      - vitest.config.ts
   push:
     branches: [main]
     paths:
       - "src/**"
-      - "scripts/check-size-limit.*"
-      - "scripts/docs-smoke.*"
-      - "scripts/visual-regression.mjs"
-      - "scripts/docs-seo.mjs"
+      - "scripts/**"
+      - "packages/**"
+      - "playground/**"
       - "tests/visual/**"
-      - ".size-limit.json"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "tsconfig.json"
-      - "vitest.config.ts"
+      - .github/workflows/quality-check.yml
+      - .size-limit.json
+      - package.json
+      - pnpm-lock.yaml
+      - tsconfig.json
+      - vite.config.ts
+      - vitest.config.ts
   workflow_dispatch:
 
 permissions:
@@ -56,7 +58,10 @@ jobs:
       - run: pnpm install
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: |
+          pnpm typecheck
+          pnpm --filter @morya-ui/mcp typecheck
+          pnpm --filter @morya-ui/nuxt typecheck
 
   unit-test:
     name: Unit tests
@@ -76,10 +81,12 @@ jobs:
       - run: pnpm install
 
       - name: Run tests
-        run: pnpm test
+        run: |
+          pnpm test
+          pnpm --filter @morya-ui/setup test
 
   size-limit:
-    name: Bundle size budget
+    name: Build, package smoke and size budget
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,6 +104,17 @@ jobs:
 
       - name: Build library
         run: pnpm build
+
+      - name: Build Nuxt package
+        run: pnpm --filter @morya-ui/nuxt build
+
+      - name: Verify built package imports
+        run: |
+          node --input-type=module -e "import('./dist/index.js').then(() => console.log('UI package import OK'))"
+          pnpm --dir packages/nuxt exec node --input-type=module -e "import('@morya-ui/nuxt').then(() => console.log('Nuxt package import OK'))"
+
+      - name: Check generated files are up to date
+        run: git diff --exit-code
 
       - name: Check size-limit
         run: pnpm check:size
@@ -147,20 +165,14 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Visual regression
-        id: visual
-        run: |
-          if compgen -G "tests/visual/baselines/linux/*.png" > /dev/null; then
-            pnpm test:visual
-          else
-            echo "::warning::Missing tests/visual/baselines/linux — generating bootstrap artifact; commit it to enforce diffs."
-            pnpm test:visual:update
-            echo "bootstrap=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: pnpm test:visual
 
-      - name: Upload linux baselines (bootstrap)
-        if: steps.visual.outputs.bootstrap == 'true'
+      - name: Upload visual failure artifacts
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: visual-baselines-linux
-          path: tests/visual/baselines/linux
-          if-no-files-found: error
+          name: visual-regression-failures
+          path: |
+            tests/visual/.actual
+            tests/visual/.diff
+          if-no-files-found: ignore

@@ -16,14 +16,14 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
+import { PNG } from "pngjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -51,7 +51,7 @@ const CASES = [
  */
 export function parseArgs(argv) {
   return {
-    update: argv.includes("--update") || process.env.UPDATE_SNAPSHOTS === "1",
+    update: argv.includes("--update"),
   };
 }
 
@@ -102,6 +102,16 @@ export function comparePng(baselineBuf, actualBuf) {
 }
 
 /**
+ * @param {string} directory
+ * @param {{ name: string }[]} cases
+ */
+export function findMissingBaselines(directory, cases) {
+  return cases
+    .map((item) => item.name)
+    .filter((name) => !existsSync(path.join(directory, `${name}.png`)));
+}
+
+/**
  * @param {number} ms
  */
 function sleep(ms) {
@@ -145,7 +155,17 @@ function stopProcess(child) {
 
 async function main() {
   const { update } = parseArgs(process.argv.slice(2));
-  mkdirSync(baselineDir, { recursive: true });
+  if (update) {
+    mkdirSync(baselineDir, { recursive: true });
+  } else {
+    const missing = findMissingBaselines(baselineDir, CASES);
+    if (missing.length) {
+      throw new Error(
+        `Missing ${platform} visual baseline(s): ${missing.join(", ")}. ` +
+          "Generate them explicitly with pnpm test:visual:update in the target OS and commit them before comparing.",
+      );
+    }
+  }
   mkdirSync(actualDir, { recursive: true });
   mkdirSync(diffDir, { recursive: true });
 
@@ -214,12 +234,10 @@ async function main() {
       writeFileSync(actualPath, png);
 
       const baselinePath = path.join(baselineDir, `${item.name}.png`);
-      if (update || !existsSync(baselinePath)) {
+      if (update) {
         writeFileSync(baselinePath, png);
         wrote += 1;
-        console.log(
-          `  [WRITE] ${platform}/${item.name}.png (${sha1(png)}) ${update ? "updated" : "created"}`,
-        );
+        console.log(`  [WRITE] ${platform}/${item.name}.png (${sha1(png)}) updated`);
         continue;
       }
 

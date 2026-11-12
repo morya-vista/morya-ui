@@ -1,7 +1,11 @@
+/* eslint-disable test/no-import-node-test -- Run by node --test in the root test script. */
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { PNG } from "pngjs";
-import { comparePng, parseArgs, sha1 } from "./visual-regression.mjs";
+import { comparePng, findMissingBaselines, parseArgs, sha1 } from "./visual-regression.mjs";
 
 function solidPng(width, height, rgba = [0, 0, 0, 255]) {
   const img = new PNG({ width, height });
@@ -19,6 +23,17 @@ describe("visual-regression helpers", () => {
   it("parses update flag", () => {
     assert.equal(parseArgs(["--update"]).update, true);
     assert.equal(parseArgs([]).update, false);
+  });
+
+  it("fails comparison preflight when a baseline is missing", (t) => {
+    const directory = mkdtempSync(path.join(tmpdir(), "morya-visual-baselines-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    writeFileSync(path.join(directory, "button.png"), "existing baseline");
+
+    assert.deepEqual(
+      findMissingBaselines(directory, [{ name: "button" }, { name: "form" }]),
+      ["form"],
+    );
   });
 
   it("hashes and matches identical pngs", () => {

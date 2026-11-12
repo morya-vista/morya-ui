@@ -7,6 +7,11 @@ export default defineConfig({
     conditions: ['node'],
   },
   test: {
+    include: [
+      'src/**/*.test.ts',
+      'packages/ui-mcp/src/**/*.test.ts',
+      'playground/{src,vite}/**/*.test.ts',
+    ],
     exclude: [
       '**/node_modules/**',
       '**/dist/**',
