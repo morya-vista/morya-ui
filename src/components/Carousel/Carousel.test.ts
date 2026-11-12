@@ -21,7 +21,7 @@ function mountCarousel(props: Record<string, unknown> = {}, slideCount = 3) {
   })
 }
 
-describe('MCarousel', () => {
+describe('muCarousel', () => {
   it('renders slides and pages with arrows', async () => {
     const wrapper = mountCarousel({ showArrow: true, loop: false })
     expect(wrapper.text()).toContain('a')
@@ -146,6 +146,28 @@ describe('MCarousel', () => {
     finally {
       vi.useRealTimers()
     }
+  })
+
+  it('updates slides and page controls when slot content changes', async () => {
+    const wrapper = mount({
+      components: { MCarousel, MCarouselItem },
+      data: () => ({ count: 2 }),
+      template: `
+        <MCarousel>
+          <MCarouselItem v-for="index in count" :key="index">
+            Slide {{ index }}
+          </MCarouselItem>
+        </MCarousel>
+      `,
+    })
+    expect(wrapper.findAll('.m-carousel__slide')).toHaveLength(2)
+    expect(wrapper.findAll('.m-carousel__dot')).toHaveLength(2)
+
+    wrapper.vm.count = 4
+    await nextTick()
+    expect(wrapper.findAll('.m-carousel__slide')).toHaveLength(4)
+    expect(wrapper.findAll('.m-carousel__dot')).toHaveLength(4)
+    wrapper.unmount()
   })
 
   it('hides arrows/dots when disabled or single page', () => {

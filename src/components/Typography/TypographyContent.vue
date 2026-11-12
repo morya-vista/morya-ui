@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { TypographyDecorations } from './types'
-import { computed, nextTick, ref, useSlots, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useMLocale } from '../../locale'
 import MIcon from '../Icon/Icon.vue'
 import MTextarea from '../Textarea/Textarea.vue'
-import { slotText, useTypographyBehavior } from './behavior'
+import { useTypographyBehavior } from './behavior'
 
-defineOptions({ inheritAttrs: false, name: 'MTypographyContent' })
+defineOptions({ name: 'MTypographyContent', inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
   /** Decoration props forwarded from the parent (Title / Text / Paragraph / Link). */
@@ -17,12 +17,12 @@ const props = withDefaults(defineProps<{
   disabled: false,
 })
 
-const slots = useSlots()
 const locale = useMLocale()
+const contentRef = ref<HTMLElement | null>(null)
 
 const behavior = useTypographyBehavior({
   props: () => ({ ...props.decorations, disabled: props.disabled }),
-  text: () => slotText(slots.default?.()),
+  text: () => contentRef.value?.textContent?.trim() ?? '',
 })
 
 const editorRef = ref<InstanceType<typeof MTextarea> | null>(null)
@@ -68,6 +68,7 @@ const editorStatus = computed(() => (behavior.error.value ? 'error' : undefined)
 
   <template v-else>
     <span
+      ref="contentRef"
       class="m-typography__content"
       :class="contentClass"
       :style="behavior.contentStyle.value"

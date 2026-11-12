@@ -6,9 +6,9 @@ import {
   Comment,
   computed,
   Fragment,
-  nextTick,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   ref,
   Text,
   useAttrs,
@@ -64,7 +64,7 @@ const { rootAttrs } = useRootParts(attrs, () => props.pt)
 const buttonElement = ref<HTMLButtonElement | HTMLAnchorElement | null>(null)
 const rippleLayer = ref<HTMLSpanElement | null>(null)
 const rippleAnimations = new Set<Animation>()
-const hasTwoCNChar = ref(false)
+const buttonText = ref('')
 const innerLoading = ref(false)
 let loadingTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -132,10 +132,11 @@ watch(
   { immediate: true },
 )
 
-const hasDefaultContent = computed(() =>
-  Boolean(slots.default?.().some((node) => hasRenderableContent(node))),
-)
-const hasLabel = computed(() => hasDefaultContent.value || Boolean(props.label?.trim()))
+const defaultSlotState = computed(() => {
+  const nodes = (slots.default?.() ?? []).filter((node) => hasRenderableContent(node))
+  return { hasContent: nodes.length > 0, hasSingleContent: nodes.length === 1 }
+})
+const hasLabel = computed(() => defaultSlotState.value.hasContent || Boolean(props.label?.trim()))
 
 const isIconOnly = computed(
   () =>
@@ -164,6 +165,23 @@ const displayLabel = computed(() => {
 
 const isAnchor = computed(() => props.href !== undefined)
 
+const needInserted = computed(() => {
+  if (
+    props.icon
+    || slots.icon
+    || isIconOnly.value
+    || isUnBorderedButtonVariant(appearance.value.variant)
+  ) {
+    return false
+  }
+  if (props.label && !defaultSlotState.value.hasContent) return true
+  return defaultSlotState.value.hasSingleContent
+})
+
+const hasTwoCNChar = computed(
+  () => needInserted.value && mergedAutoInsertSpace.value && !innerLoading.value && isTwoCNChar(buttonText.value),
+)
+
 const buttonClass = computed(() => [
   'm-button',
   `m-button--color-${appearance.value.color === 'danger' ? 'danger' : appearance.value.color}`,
@@ -176,26 +194,12 @@ const buttonClass = computed(() => [
     'm-button--loading': innerLoading.value,
     'm-button--icon-only': isIconOnly.value,
     'm-button--icon-end': props.iconPlacement === 'end',
-    'm-button--two-chinese-chars': hasTwoCNChar.value && mergedAutoInsertSpace.value && !innerLoading.value,
+    'm-button--two-chinese-chars': hasTwoCNChar.value,
     'm-button--ripple': mergedRipple.value,
     'm-button--press': mergedPress.value,
     'm-button--disabled': mergedDisabled.value && isAnchor.value,
   },
 ])
-
-const needInserted = computed(() => {
-  if (
-    props.icon
-    || slots.icon
-    || isIconOnly.value
-    || isUnBorderedButtonVariant(appearance.value.variant)
-  ) {
-    return false
-  }
-  if (props.label && !hasDefaultContent.value) return true
-  const nodes = slots.default?.() ?? []
-  return nodes.filter((node) => hasRenderableContent(node)).length === 1
-})
 function hasRenderableContent(node: VNodeChild): boolean {
   if (node == null || typeof node === 'boolean') return false
   if (typeof node === 'string' || typeof node === 'number') return String(node).trim().length > 0
@@ -210,27 +214,16 @@ function hasRenderableContent(node: VNodeChild): boolean {
   return false
 }
 
-function syncTwoCNChar() {
-  if (!buttonElement.value || !mergedAutoInsertSpace.value || !needInserted.value) {
-    hasTwoCNChar.value = false
-    return
-  }
-  const text = (buttonElement.value.textContent || '').replace(/\s/g, '')
-  hasTwoCNChar.value = isTwoCNChar(text)
+function syncButtonText() {
+  buttonText.value = (buttonElement.value?.textContent ?? '').replace(/\s/g, '')
 }
 
-watch(
-  () => [props.label, hasDefaultContent.value, mergedAutoInsertSpace.value, needInserted.value, innerLoading.value],
-  async () => {
-    await nextTick()
-    syncTwoCNChar()
-  },
-)
-
 onMounted(() => {
-  syncTwoCNChar()
+  syncButtonText()
   if (props.autofocus) buttonElement.value?.focus()
 })
+
+onUpdated(syncButtonText)
 
 function shouldSkipRipple(): boolean {
   if (!mergedRipple.value) return true

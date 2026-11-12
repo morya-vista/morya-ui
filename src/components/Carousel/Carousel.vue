@@ -11,11 +11,11 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   provide,
   ref,
   useAttrs,
   useSlots,
-  watch,
 } from 'vue'
 import { useMLocale } from '../../locale'
 import { useRootParts } from '../../shared/useComponentAttrs'
@@ -64,6 +64,10 @@ const suppressMotion = ref(false)
 const dragging = ref(false)
 const dragOffset = ref(0)
 const autoplayPaused = ref(false)
+let motionFrame = 0
+let motionVersion = 0
+let wheelTimer: ReturnType<typeof setTimeout> | null = null
+let destroyed = false
 
 const slides = computed(() => flattenVNodes(slots.default?.() as VNode[] | undefined))
 const total = computed(() => slides.value.length)
@@ -83,7 +87,7 @@ const pageCount = computed(() => {
   return Math.max(1, total.value - perView.value + 1)
 })
 
-const innerIndex = ref(clampIndex(props.defaultIndex, pageCount.value))
+const innerIndex = ref(Math.max(0, props.defaultIndex))
 const currentIndex = computed(() =>
   props.currentIndex !== undefined
     ? clampIndex(props.currentIndex, pageCount.value)
@@ -114,9 +118,13 @@ function setIndex(next: number) {
   emit('update:currentIndex', target, last)
 
   if (wrapped && sequenceLayout.value) {
+    const version = ++motionVersion
+    if (motionFrame) cancelAnimationFrame(motionFrame)
     void nextTick(() => {
-      requestAnimationFrame(() => {
-        suppressMotion.value = false
+      if (destroyed || version !== motionVersion) return
+      motionFrame = requestAnimationFrame(() => {
+        motionFrame = 0
+        if (!destroyed && version === motionVersion) suppressMotion.value = false
       })
     })
   }
@@ -287,39 +295,6 @@ function startAutoplay() {
   }, Math.max(400, props.interval))
 }
 
-watch(
-  () => [
-    props.autoplay,
-    props.interval,
-    pageCount.value,
-    props.loop,
-    props.effect,
-    props.slidesPerView,
-    props.spaceBetween,
-    props.centeredSlides,
-    props.direction,
-    total.value,
-    currentIndex.value,
-  ] as const,
-  async () => {
-    await nextTick()
-    syncSlideSizes()
-    startAutoplay()
-  },
-  { immediate: true },
-)
-
-watch(
-  () => props.currentIndex,
-  (value) => {
-    if (value === undefined) return
-    innerIndex.value = clampIndex(value, pageCount.value)
-  },
-)
-
-watch(pageCount, (count) => {
-  if (innerIndex.value > count - 1) innerIndex.value = Math.max(0, count - 1)
-})
 
 onMounted(() => {
   if (typeof ResizeObserver !== 'undefined' && viewportEl.value) {
@@ -327,9 +302,19 @@ onMounted(() => {
     resizeObserver.observe(viewportEl.value)
   }
   syncSlideSizes()
+  startAutoplay()
+})
+
+onUpdated(() => {
+  syncSlideSizes()
+  startAutoplay()
 })
 
 onBeforeUnmount(() => {
+  destroyed = true
+  motionVersion += 1
+  if (motionFrame) cancelAnimationFrame(motionFrame)
+  if (wheelTimer !== null) clearTimeout(wheelTimer)
   stopAutoplay()
   resizeObserver?.disconnect()
   resizeObserver = null
@@ -418,7 +403,8 @@ function onWheel(event: WheelEvent) {
   wheelLocked = true
   if (delta > 0) next()
   else prev()
-  window.setTimeout(() => {
+  wheelTimer = window.setTimeout(() => {
+    wheelTimer = null
     wheelLocked = false
   }, Math.max(200, props.transitionDuration))
 }
@@ -528,8 +514,8 @@ defineExpose({
         name="arrow"
         v-bind="arrowSlotProps"
       >
-        <MButton class="m-carousel__arrow m-carousel__arrow--prev" icon="chevron-left" icon-only shape="circle" size="small" :aria-label="locale.prev" :disabled="prevDisabled" @click="prev"/>
-        <MButton class="m-carousel__arrow m-carousel__arrow--next" icon="chevron-right" icon-only shape="circle" size="small" :aria-label="locale.next" :disabled="nextDisabled" @click="next"/>
+        <MButton class="m-carousel__arrow m-carousel__arrow--prev" icon="chevron-left" icon-only shape="circle" size="small" :aria-label="locale.prev" :disabled="prevDisabled" @click="prev" />
+        <MButton class="m-carousel__arrow m-carousel__arrow--next" icon="chevron-right" icon-only shape="circle" size="small" :aria-label="locale.next" :disabled="nextDisabled" @click="next" />
       </slot>
     </div>
 

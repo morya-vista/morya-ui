@@ -1,11 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import MLink from './Link.vue'
 import MParagraph from './Paragraph.vue'
 import MText from './Text.vue'
 import MTitle from './Title.vue'
 
-describe('MTypography', () => {
+describe('muTypography', () => {
   it('renders Title level=2 as h2', () => {
     const wrapper = mount(MTitle, {
       props: { level: 2 },
@@ -45,7 +46,7 @@ describe('MTypography', () => {
   })
 })
 
-describe('MTypography ellipsis', () => {
+describe('muTypography ellipsis', () => {
   it('clamps a single line by default', () => {
     const wrapper = mount(MText, {
       props: { ellipsis: true },
@@ -103,7 +104,7 @@ describe('MTypography ellipsis', () => {
   })
 })
 
-describe('MTypography copyable', () => {
+describe('muTypography copyable', () => {
   const writeText = vi.fn().mockResolvedValue(undefined)
 
   beforeEach(() => {
@@ -155,7 +156,7 @@ describe('MTypography copyable', () => {
   })
 })
 
-describe('MTypography editable', () => {
+describe('muTypography editable', () => {
   it('switches to an inline editor and commits the change', async () => {
     const onChange = vi.fn()
     const wrapper = mount(MParagraph, {
@@ -218,12 +219,15 @@ describe('MTypography editable', () => {
     expect(wrapper.find('textarea').exists()).toBe(false)
   })
 
-  it('starts in editing mode when configured', () => {
+  it('starts in editing mode when configured', async () => {
     const wrapper = mount(MParagraph, {
       props: { editable: { editing: true } },
       slots: { default: 'Original' },
     })
-    expect(wrapper.find('textarea').exists()).toBe(true)
+    await nextTick()
+    const editor = wrapper.find<HTMLTextAreaElement>('textarea')
+    expect(editor.exists()).toBe(true)
+    expect(editor.element.value).toBe('Original')
   })
 
   it('hides the edit affordance when disabled', () => {

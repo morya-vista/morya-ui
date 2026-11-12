@@ -1,4 +1,3 @@
-import type { VNode } from 'vue'
 import type {
   TypographyCopyable,
   TypographyCopyableConfig,
@@ -8,9 +7,8 @@ import type {
   TypographyEllipsis,
   TypographyEllipsisConfig,
 } from './types'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useMLocale } from '../../locale'
-import { flattenVNodes } from '../../shared/vnode'
 
 /** Normalized ellipsis settings. `null` when ellipsis is off. */
 export interface ResolvedEllipsis {
@@ -43,13 +41,6 @@ export function resolveEditable(editable?: TypographyEditable): TypographyEditab
   return editable === true ? {} : editable
 }
 
-/** Collect the plain-text content of a slot (comments and blanks dropped). */
-export function slotText(nodes: VNode[] | undefined): string {
-  return flattenVNodes(nodes)
-    .map(node => (typeof node.children === 'string' ? node.children : ''))
-    .join('')
-    .trim()
-}
 
 /** Copy through the async clipboard API, falling back to a hidden textarea. */
 async function writeClipboard(value: string): Promise<void> {
@@ -94,17 +85,15 @@ export function useTypographyBehavior(options: UseTypographyBehaviorOptions) {
 
   let copyTimer: ReturnType<typeof setTimeout> | null = null
 
-  // Seed the initial editing state from the config.
-  watch(
-    editable,
-    (config) => {
-      if (config?.editing && !editing.value) {
-        draft.value = options.text()
-        editing.value = true
-      }
-    },
-    { immediate: true },
-  )
+  function startConfiguredEdit(config: TypographyEditableConfig | null) {
+    if (!config?.editing || editing.value) return
+    draft.value = options.text()
+    editing.value = true
+  }
+
+  // The initial draft comes from rendered text, so wait until the content exists.
+  onMounted(() => startConfiguredEdit(editable.value))
+  watch(editable, startConfiguredEdit)
 
   const rowCount = computed(() => ellipsis.value?.rows ?? 1)
   const isMultiline = computed(() => Boolean(ellipsis.value) && rowCount.value > 1)

@@ -45,7 +45,7 @@ describe('buttonHelpers', () => {
   })
 })
 
-describe('MButton', () => {
+describe('muButton', () => {
   it('defaults to default outlined', () => {
     const wrapper = mount(MButton, { props: { label: 'Default' } })
     expect(wrapper.classes()).toEqual(
@@ -144,6 +144,12 @@ describe('MButton', () => {
     const exposed = wrapper.vm as unknown as { focus: () => void; ref: HTMLButtonElement | null }
     exposed.focus()
     expect(exposed.ref).toBeTruthy()
+  })
+
+  it('tracks two chinese characters provided through the default slot', async () => {
+    const wrapper = mount(MButton, { slots: { default: '确定' } })
+    await nextTick()
+    expect(wrapper.classes()).toContain('m-button--two-chinese-chars')
   })
 
   it('inherits disabled from ConfigProvider', () => {
