@@ -1,17 +1,17 @@
 import type { AppContext, MaybeRefOrGetter } from 'vue'
+import type { MGlobalConfig } from '../../shared/config'
 import type { MRenderable } from '../../shared/content'
 import type { MSizeInput } from '../../shared/types'
+import type { MotionPresetId } from '../../theme/motionPresets'
 import type { LoadingEffect, LoadingServiceInstance, LoadingServiceOptions } from './types'
 import { defineComponent, h, reactive, render, toValue, Transition } from 'vue'
 import {
   getComponentDefault,
   M_CONFIG_KEY,
-  type MGlobalConfig,
 } from '../../shared/config'
 import { renderMContent } from '../../shared/content'
 import { getMOverlayAppContext } from '../../shared/overlayHost'
 import { resolveMotionTransition } from '../../theme/motionPresets'
-import type { MotionPresetId } from '../../theme/motionPresets'
 import LoadingIndicator from './LoadingIndicator.vue'
 
 export interface LoadingMaskInstance extends LoadingServiceInstance {
@@ -119,13 +119,18 @@ function resolveTarget(target?: string | HTMLElement): HTMLElement {
 
 function scheduleMeasure(run: () => void) {
   let frame = 0
-  return () => {
+  const schedule = () => {
     if (frame) return
     frame = requestAnimationFrame(() => {
       frame = 0
       run()
     })
   }
+  schedule.cancel = () => {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+  }
+  return schedule
 }
 
 export function mountLoadingMask(options: LoadingMaskOptions): LoadingMaskInstance {
@@ -176,8 +181,10 @@ export function mountLoadingMask(options: LoadingMaskOptions): LoadingMaskInstan
   }
   if (state.visible) applyLock(Boolean(options.lock))
 
+  let destroyed = false
+
   function measure() {
-    if (!state.body) return
+    if (destroyed || !state.body) return
     const rect = options.target.getBoundingClientRect()
     state.top = rect.top
     state.left = rect.left
@@ -209,13 +216,13 @@ export function mountLoadingMask(options: LoadingMaskOptions): LoadingMaskInstan
 
   let leaveTimer: ReturnType<typeof setTimeout> | null = null
   let closed = false
-  let destroyed = false
   let record: MaskRecord | null = null
 
   function cleanup() {
     if (destroyed) return
     destroyed = true
     closed = true
+    onViewportChange.cancel()
     if (delayTimer !== null) {
       clearTimeout(delayTimer)
       delayTimer = null

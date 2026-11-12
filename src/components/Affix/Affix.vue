@@ -38,6 +38,8 @@ const affixed = ref(false)
 const statusRef = ref(AFFIX_STATUS_NONE)
 
 let resizeObserver: ResizeObserver | null = null
+let bindTimer: ReturnType<typeof setTimeout> | null = null
+let disposed = false
 
 const internalOffsetTop = computed(() => {
   if (props.offsetBottom === undefined && props.offsetTop === undefined) return 0
@@ -146,6 +148,7 @@ let prevTarget: HTMLElement | Window | null = null
 let prevListener: EventListener | null = null
 
 function addListeners() {
+  if (disposed || props.disabled) return
   const listenerTarget = getTarget()
   if (!listenerTarget) return
 
@@ -171,6 +174,8 @@ function removeListeners() {
   })
   updatePosition.cancel()
   lazyUpdatePosition.cancel()
+  prevTarget = null
+  prevListener = null
 }
 
 function clearAffixState() {
@@ -190,13 +195,23 @@ function bindResizeObserver() {
   if (fixedRef.value) resizeObserver.observe(fixedRef.value)
 }
 
+function clearScheduledBind() {
+  if (bindTimer !== null) clearTimeout(bindTimer)
+  bindTimer = null
+}
+
 onMounted(() => {
   bindResizeObserver()
-  window.setTimeout(addListeners, 0)
+  bindTimer = window.setTimeout(() => {
+    bindTimer = null
+    addListeners()
+  }, 0)
   updatePosition()
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  clearScheduledBind()
   resizeObserver?.disconnect()
   removeListeners()
 })
@@ -204,12 +219,14 @@ onBeforeUnmount(() => {
 watch(
   () => [props.target, props.offsetTop, props.offsetBottom, props.disabled] as const,
   async () => {
+    clearScheduledBind()
     removeListeners()
     if (props.disabled) {
       clearAffixState()
       return
     }
     await nextTick()
+    if (disposed) return
     addListeners()
     updatePosition()
   },

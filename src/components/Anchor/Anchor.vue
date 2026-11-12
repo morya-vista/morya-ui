@@ -12,6 +12,7 @@ import {
 } from 'vue'
 import { useRootParts } from '../../shared/useComponentAttrs'
 import { anchorContextKey } from './anchorContext'
+import AnchorItems from './AnchorItems.vue'
 import {
   extractHashId,
   getOffsetTop,
@@ -19,7 +20,6 @@ import {
   resolveScrollTarget,
   scrollContainerTo,
 } from './anchorUtils'
-import AnchorItems from './AnchorItems.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -134,6 +134,13 @@ function handleScroll() {
   setCurrentActiveLink(current)
 }
 
+let animationTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearAnimationTimer() {
+  if (animationTimer !== null) clearTimeout(animationTimer)
+  animationTimer = null
+}
+
 function scrollToLink(href: string, linkTargetOffset?: number) {
   const id = extractHashId(href)
   if (!id) return
@@ -142,6 +149,7 @@ function scrollToLink(href: string, linkTargetOffset?: number) {
 
   const container = getContainer()
   const offset = linkTargetOffset ?? props.targetOffset ?? props.offsetTop ?? 0
+  clearAnimationTimer()
   animating.value = true
 
   if (container === window) {
@@ -156,7 +164,8 @@ function scrollToLink(href: string, linkTargetOffset?: number) {
   }
 
   setCurrentActiveLink(href, true)
-  window.setTimeout(() => {
+  animationTimer = window.setTimeout(() => {
+    animationTimer = null
     animating.value = false
   }, 400)
 }
@@ -222,7 +231,10 @@ onMounted(() => {
   void nextTick(updateInk)
 })
 
-onBeforeUnmount(unbindScroll)
+onBeforeUnmount(() => {
+  clearAnimationTimer()
+  unbindScroll()
+})
 
 watch(
   () => props.getContainer,

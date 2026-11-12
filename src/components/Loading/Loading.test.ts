@@ -27,6 +27,7 @@ describe('mLoading', () => {
     })
     document.body.style.overflow = ''
     delete document.documentElement.dataset.mMotion
+    vi.unstubAllGlobals()
   })
 
   it('renders the circular indicator without a caption', () => {
@@ -167,6 +168,22 @@ describe('mLoading', () => {
     instance.close()
     await flushLeave()
     expect(target.querySelector('.m-loading-mask')).toBeNull()
+    expect(target.hasAttribute('aria-busy')).toBe(false)
+    target.remove()
+  })
+
+  it('cancels a pending body-mask measurement when destroyed', () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const cancelFrame = vi.fn()
+    vi.stubGlobal('requestAnimationFrame', vi.fn(() => 17))
+    vi.stubGlobal('cancelAnimationFrame', cancelFrame)
+    const instance = loading.service({ target, body: true })
+
+    window.dispatchEvent(new Event('resize'))
+    instance.destroy()
+
+    expect(cancelFrame).toHaveBeenCalledWith(17)
     expect(target.hasAttribute('aria-busy')).toBe(false)
     target.remove()
   })

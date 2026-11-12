@@ -1,9 +1,13 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, nextTick, ref } from 'vue'
 import MAffix from './Affix.vue'
 
 describe('muAffix', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('renders slot content', () => {
     const wrapper = mount(MAffix, {
       slots: { default: '<span class="inner">Pinned</span>' },
@@ -56,6 +60,43 @@ describe('muAffix', () => {
 
     wrapper.unmount()
     target.remove()
+  })
+
+  it('cancels delayed listener binding when unmounted immediately', async () => {
+    vi.useFakeTimers()
+    const addWindowListener = vi.spyOn(window, 'addEventListener')
+    const wrapper = mount(MAffix, { slots: { default: 'x' } })
+
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(addWindowListener).not.toHaveBeenCalled()
+  })
+
+  it('does not bind after unmount while a prop update waits for nextTick', async () => {
+    const addWindowListener = vi.spyOn(window, 'addEventListener')
+    const offsetTop = ref(0)
+    let unmountHost: (() => void) | undefined
+    const wrapper = mount(
+      defineComponent({
+        components: { MAffix },
+        setup: () => ({ offsetTop }),
+        updated() {
+          // The Affix watcher has started and is awaiting nextTick at this point.
+          unmountHost?.()
+        },
+        template: '<MAffix :offset-top="offsetTop">x</MAffix>',
+      }),
+    )
+    unmountHost = () => wrapper.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    addWindowListener.mockClear()
+
+    offsetTop.value = 20
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(addWindowListener).not.toHaveBeenCalled()
   })
 
   it('clears affix on disable', async () => {

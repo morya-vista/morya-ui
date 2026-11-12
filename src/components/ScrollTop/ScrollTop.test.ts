@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import MScrollbar from '../Scrollbar/Scrollbar.vue'
 import MScrollTop from './ScrollTop.vue'
 
@@ -58,6 +58,31 @@ describe('muScrollTop', () => {
     wrap.dispatchEvent(new Event('scroll'))
     await nextTick()
     expect(wrapper.find('.m-scroll-top--visible').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('unbinds the previous scroll container when target changes', async () => {
+    const target = ref<'parent' | 'window'>('parent')
+    const wrapper = mount(
+      defineComponent({
+        components: { MScrollTop, MScrollbar },
+        setup: () => ({ target }),
+        template: `
+          <MScrollbar height="120px">
+            <div style="height: 400px" />
+            <MScrollTop :target="target" :threshold="40" :teleport="false" />
+          </MScrollbar>
+        `,
+      }),
+      { attachTo: document.body },
+    )
+    const wrap = wrapper.element.querySelector('.m-scrollbar__wrap') as HTMLElement
+    const removeScrollListener = vi.spyOn(wrap, 'removeEventListener')
+
+    target.value = 'window'
+    await nextTick()
+
+    expect(removeScrollListener).toHaveBeenCalledWith('scroll', expect.any(Function))
     wrapper.unmount()
   })
 

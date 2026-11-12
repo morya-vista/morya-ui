@@ -88,15 +88,18 @@ function scrollToTop() {
   ;(el as HTMLElement).scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+let boundTarget: HTMLElement | Window | null = null
+
 function bind() {
-  const el = getScrollParent()
-  el.addEventListener('scroll', updateVisibility, { passive: true })
+  unbind()
+  boundTarget = getScrollParent()
+  boundTarget.addEventListener('scroll', updateVisibility, { passive: true })
   updateVisibility()
 }
 
 function unbind() {
-  const el = getScrollParent()
-  el.removeEventListener('scroll', updateVisibility)
+  boundTarget?.removeEventListener('scroll', updateVisibility)
+  boundTarget = null
 }
 
 onMounted(() => bind())

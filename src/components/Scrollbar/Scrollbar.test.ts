@@ -1,9 +1,13 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import MScrollbar from './Scrollbar.vue'
 
 describe('muScrollbar', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('renders content and applies height to the wrap', () => {
     const wrapper = mount(MScrollbar, {
       props: { height: 200, always: true },
@@ -148,6 +152,19 @@ describe('muScrollbar', () => {
     const root = wrapper.get('.m-scrollbar')
     expect(root.classes()).toContain('m-scrollbar--fill')
     expect(root.classes()).toContain('m-scrollbar--fit-content')
+  })
+
+  it('does not create observers after an immediate unmount', async () => {
+    const ResizeObserverMock = vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn() }))
+    vi.stubGlobal('ResizeObserver', ResizeObserverMock)
+    const addWindowListener = vi.spyOn(window, 'addEventListener')
+    const wrapper = mount(MScrollbar, { slots: { default: '<p>Content</p>' } })
+
+    wrapper.unmount()
+    await nextTick()
+
+    expect(ResizeObserverMock).not.toHaveBeenCalled()
+    expect(addWindowListener).not.toHaveBeenCalledWith('resize', expect.any(Function))
   })
 
   it('shows thumbs when trigger is none', async () => {

@@ -250,8 +250,10 @@ function setScrollLeft(value: number) {
   wrapRef.value.scrollLeft = value
 }
 
+let disposed = false
+
 function scheduleUpdate() {
-  if (rafId) return
+  if (disposed || rafId) return
   rafId = requestAnimationFrame(() => {
     rafId = 0
     update()
@@ -265,6 +267,7 @@ function teardownObservers() {
 }
 
 function setupObservers() {
+  if (disposed) return
   teardownObservers()
   if (props.noresize || props.native || typeof ResizeObserver === 'undefined') return
 
@@ -285,12 +288,17 @@ watch(
 watch(
   () => [props.maxHeight, props.maxWidth, props.height, props.width, props.native] as const,
   () => {
-    if (!props.native) nextTick(() => update())
+    if (!props.native) {
+      nextTick(() => {
+        if (!disposed) update()
+      })
+    }
   },
 )
 
 onMounted(() => {
   nextTick(() => {
+    if (disposed) return
     update()
     setupObservers()
   })
@@ -310,6 +318,7 @@ onActivated(() => {
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   teardownObservers()
   if (rafId) cancelAnimationFrame(rafId)
 })
