@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import type { IconName } from '../../components/Icon/types'
+import { toRaw } from 'vue'
 import { isIconName } from '../../components/Icon/icons'
 
 /** Map common Tabler / Lucide-style names to built-in icons. */
@@ -25,5 +26,5 @@ export function resolveMenuIcon(icon?: string): IconName | undefined {
 /** Resolve a menu item icon to a custom component, if applicable. */
 export function resolveMenuIconComponent(icon?: string | Component): Component | undefined {
   if (!icon || typeof icon === 'string') return undefined
-  return icon
+  return toRaw(icon)
 }

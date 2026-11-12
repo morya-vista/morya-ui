@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { reactive } from 'vue'
 import { resolveMenuIcon, resolveMenuIconComponent } from './icon'
 
 describe('resolveMenuIcon', () => {
@@ -35,5 +36,11 @@ describe('resolveMenuIconComponent', () => {
   it('returns the component for custom component icons', () => {
     const CustomIcon = { template: '<svg><path d="M0 0h24v24H0z"/></svg>' }
     expect(resolveMenuIconComponent(CustomIcon)).toBe(CustomIcon)
+  })
+
+  it('unwraps components nested in reactive menu models', () => {
+    const CustomIcon = { template: '<svg><path d="M0 0h24v24H0z"/></svg>' }
+    const model = reactive({ icon: CustomIcon })
+    expect(resolveMenuIconComponent(model.icon)).toBe(CustomIcon)
   })
 })
