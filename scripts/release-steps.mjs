@@ -45,7 +45,7 @@ export function readVersion() {
 }
 
 function hasStagedChanges() {
-  return Boolean(git(['diff', '--cached', '--name-only'], { allowFail: true }))
+  return Boolean(git(['diff', '--cached', '--name-only']))
 }
 
 function releasePaths({ noMcp }) {
@@ -161,11 +161,43 @@ function ensureOnBranch() {
   return branch
 }
 
-function warnDirtyWorkingTree() {
-  const dirty = git(['status', '--porcelain'], { allowFail: true })
-  if (dirty) {
-    console.warn('Working tree has uncommitted files; commit them first if they should appear in CHANGELOG.')
+export function assertCleanStatus(status) {
+  if (String(status).trim()) {
+    throw new Error('Working tree must be clean before this release step. Commit or stash your changes first.')
   }
+}
+
+export function ensureCleanWorkingTree() {
+  assertCleanStatus(git(['status', '--porcelain']))
+}
+
+export function assertNoPreStagedChanges(status) {
+  const staged = String(status).trim()
+  if (staged) {
+    throw new Error(`Pre-staged changes are not allowed during release commit. Unstage them first:\n${staged}`)
+  }
+}
+
+export function findUnexpectedReleaseFiles(files, allowedPaths) {
+  return files.filter(
+    (file) => !allowedPaths.some((path) => file === path || file.startsWith(`${path}/`)),
+  )
+}
+
+export function assertOnlyReleaseFiles(files, allowedPaths) {
+  const unexpected = findUnexpectedReleaseFiles(files, allowedPaths)
+  if (unexpected.length) {
+    throw new Error(
+      `Changes outside the release file set must be committed or stashed before releasing:\n${unexpected.map((file) => `  ${file}`).join('\n')}`,
+    )
+  }
+}
+
+function listChangedFiles() {
+  return git(['ls-files', '--others', '--modified', '--exclude-standard'])
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
 }
 
 function logPlan(plan) {
@@ -186,7 +218,7 @@ function logPlan(plan) {
 
 export async function stepPrepare(options) {
   console.log(`[prepare] ${PACKAGE_NAME}`)
-  warnDirtyWorkingTree()
+  if (!options.dryRun) ensureCleanWorkingTree()
 
   const plan = await prepareUiRelease({
     bump: options.bump,
@@ -238,6 +270,7 @@ export async function stepBuild(options = {}) {
     const { buildSetup } = await loadSetup()
     buildSetup()
   }
+  assertOnlyReleaseFiles(listChangedFiles(), releasePaths(options))
 }
 
 export function stepCommit(options = {}) {
@@ -246,19 +279,10 @@ export function stepCommit(options = {}) {
 
   const version = readVersion()
   const paths = releasePaths(options)
-  const existing = git(['ls-files', '--others', '--modified', '--exclude-standard'], { allowFail: true })
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-  const unexpected = existing.filter(
-    (file) => !paths.some((path) => file === path || file.startsWith(`${path}/`)),
-  )
-  if (unexpected.length) {
-    console.warn('Uncommitted files outside the release bump (left unstaged):')
-    for (const file of unexpected) console.warn(`  ${file}`)
-  }
+  assertNoPreStagedChanges(git(['diff', '--cached', '--name-only']))
+  assertOnlyReleaseFiles(listChangedFiles(), paths)
 
-  git(['add', '--', ...paths.filter((path) => existsSync(join(root, path)))], { allowFail: true })
+  git(['add', '--', ...paths.filter((path) => existsSync(join(root, path)))])
   if (hasStagedChanges()) {
     const message = options.noMcp
       ? `release: ${PACKAGE_NAME} v${version}`
@@ -278,6 +302,9 @@ export function stepBranch() {
 }
 
 export async function stepPublish(options = {}) {
+  ensureCleanWorkingTree()
+  if (!options.buildCompleted) await stepBuild(options)
+
   console.log('[publish] morya-ui')
   // Packages were built in stepBuild; skip package prepublishOnly regenerators.
   run('pnpm publish --access public --no-git-checks --ignore-scripts')
@@ -319,6 +346,7 @@ export function printNextStepHint(completedStep, selectedSteps) {
 export async function runReleaseSteps(selectedSteps, options) {
   let sourceBranch = currentBranch()
   let plan = null
+  let buildCompleted = false
 
   for (const step of selectedSteps) {
     switch (step) {
@@ -331,6 +359,7 @@ export async function runReleaseSteps(selectedSteps, options) {
         break
       case 'build':
         await stepBuild(options)
+        buildCompleted = true
         break
       case 'commit':
         stepCommit(options)
@@ -340,7 +369,7 @@ export async function runReleaseSteps(selectedSteps, options) {
         stepBranch()
         break
       case 'publish':
-        await stepPublish(options)
+        await stepPublish({ ...options, buildCompleted })
         break
       case 'tag':
         stepTag()

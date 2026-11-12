@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { git, run } from './release-steps.mjs'
+import { assertNoPreStagedChanges, ensureCleanWorkingTree, git, run } from './release-steps.mjs'
 import { root } from './ui-changelog.mjs'
 
 export const MCP_NAME = '@morya-ui/mcp'
@@ -23,7 +23,7 @@ function writeJson(path, value) {
 }
 
 function hasStagedChanges() {
-  return Boolean(git(['diff', '--cached', '--name-only'], { allowFail: true }))
+  return Boolean(git(['diff', '--cached', '--name-only']))
 }
 
 export function readUiVersion() {
@@ -59,7 +59,8 @@ export function buildMcp() {
 
 export function commitMcpRelease(version = readUiVersion().version) {
   console.log('[commit] mcp release files')
-  git(['add', '--', ...MCP_RELEASE_PATHS], { allowFail: true })
+  assertNoPreStagedChanges(git(['diff', '--cached', '--name-only']))
+  git(['add', '--', ...MCP_RELEASE_PATHS])
   if (hasStagedChanges()) {
     git(['commit', '-m', `release: ${MCP_NAME} v${version}`], { stdio: 'inherit' })
     console.log(`Committed release: ${MCP_NAME} v${version}`)
@@ -95,6 +96,7 @@ export function runMcpRelease({
     return { version, dryRun: true }
   }
 
+  ensureCleanWorkingTree()
   syncMcpVersion(version)
   buildMcp()
 

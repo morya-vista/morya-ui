@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { run } from './release-steps.mjs'
+import { ensureCleanWorkingTree, run } from './release-steps.mjs'
 import { root } from './ui-changelog.mjs'
 
 export const NUXT_NAME = '@morya-ui/nuxt'
@@ -72,6 +72,7 @@ const isCli =
 
 if (isCli) {
   const { version } = readUiVersion()
+  ensureCleanWorkingTree()
   syncNuxtVersion(version)
   buildNuxt()
   publishNuxt()

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { run } from './release-steps.mjs'
+import { ensureCleanWorkingTree, run } from './release-steps.mjs'
 import { root } from './ui-changelog.mjs'
 
 export const SETUP_NAME = '@morya-ui/setup'
@@ -73,6 +73,7 @@ export function runSetupRelease({
     return { version, dryRun: true }
   }
 
+  ensureCleanWorkingTree()
   syncSetupVersion(version)
   buildSetup()
 
