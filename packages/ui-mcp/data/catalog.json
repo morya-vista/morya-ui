@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-10-28T07:53:52.718Z",
+  "generatedAt": "2026-11-19T11:13:20.764Z",
   "library": {
     "name": "morya-ui",
-    "version": "0.5.6"
+    "version": "0.5.7"
   },
   "mcp": {
     "name": "@morya-ui/mcp",
-    "version": "0.5.6"
+    "version": "0.5.7"
   },
   "components": [
     {
