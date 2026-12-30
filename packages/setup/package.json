@@ -5,14 +5,14 @@
   "packageManager": "pnpm@10.12.4",
   "description": "One-shot setup for morya-ui: install the library, multi-editor MCP, Agent skills, and design config.",
   "license": "MIT",
-  "homepage": "https://github.com/morya-space/morya-ui/tree/main/packages/setup#readme",
+  "homepage": "https://github.com/morya-vista/morya-ui/tree/main/packages/setup#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/morya-space/morya-ui.git",
+    "url": "git+https://github.com/morya-vista/morya-ui.git",
     "directory": "packages/setup"
   },
   "bugs": {
-    "url": "https://github.com/morya-space/morya-ui/issues"
+    "url": "https://github.com/morya-vista/morya-ui/issues"
   },
   "publishConfig": {
     "access": "public"

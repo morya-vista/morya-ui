@@ -21,7 +21,7 @@ describe("docs-smoke helpers", () => {
   <head>
     <title>Button · Morya UI</title>
     <meta name="description" content="Button" />
-    <link rel="canonical" href="https://morya-space.github.io/morya-ui/components/Button" />
+    <link rel="canonical" href="https://morya-vista.github.io/morya-ui/components/Button" />
   </head>
   <body>
     <div id="app">

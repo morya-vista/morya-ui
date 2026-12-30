@@ -4,14 +4,14 @@
   "version": "0.5.7",
   "description": "Nuxt 3 module for morya-ui — styles, transpile, and client overlay context.",
   "license": "MIT",
-  "homepage": "https://github.com/morya-space/morya-ui/tree/main/packages/nuxt#readme",
+  "homepage": "https://github.com/morya-vista/morya-ui/tree/main/packages/nuxt#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/morya-space/morya-ui.git",
+    "url": "git+https://github.com/morya-vista/morya-ui.git",
     "directory": "packages/nuxt"
   },
   "bugs": {
-    "url": "https://github.com/morya-space/morya-ui/issues"
+    "url": "https://github.com/morya-vista/morya-ui/issues"
   },
   "publishConfig": {
     "access": "public"

@@ -56,7 +56,7 @@ npx @morya-ui/setup
 
 生成页面前，让 Agent 先读根目录的 `DESIGN.md`。别把它当"有空再看的 README"——那是第一信源。
 
-文档：<https://morya-space.github.io/morya-ui/docs/ai-setup>
+文档：<https://morya-vista.github.io/morya-ui/docs/ai-setup>
 
 ## 提示词别客气
 
@@ -68,7 +68,7 @@ npx @morya-ui/setup
 
 有 MCP 的话更稳，它会按 `recommend_page` → `get_golden_page` → `get_component` 一路去查，而不是靠训练记忆赌一把。
 
-Skill 说明：<https://morya-space.github.io/morya-ui/docs/agent-skill>
+Skill 说明：<https://morya-vista.github.io/morya-ui/docs/agent-skill>
 
 ## 效果
 
@@ -102,6 +102,6 @@ Agent 不是产品经理。字段叫什么、谁能看、接口长什么样，�
 
 系列下一篇（组件库更完整的介绍）：[开源 Vue 3 组件库 Morya UI](../introducing-morya-ui/article.md)
 
-*   文档站：<https://morya-space.github.io/morya-ui/>
-*   GitHub：<https://github.com/morya-space/morya-ui>
+*   文档站：<https://morya-vista.github.io/morya-ui/>
+*   GitHub：<https://github.com/morya-vista/morya-ui>
 *   npm：`morya-ui` · `@morya-ui/setup` · `@morya-ui/mcp`

@@ -8,7 +8,7 @@ description: Entry to Morya design principles and Design Spec chapters.
 
 Morya UI is a **token-driven** Vue 3 library: color, spacing, radius, type, and motion share `--m-*` variables; interaction vocabulary uses semantic `type` / `variant` / `size` (Button also has `color`); global behavior is coordinated by `MConfigProvider`, `useTheme`, `useDensity`, and `useMotion`.
 
-This page is the Design Spec hub. Principles come from [`design-kit/DESIGN.md`](https://github.com/morya-space/morya-ui/blob/main/design-kit/DESIGN.md); the full variable catalog is in [Design tokens](/docs/design-tokens).
+This page is the Design Spec hub. Principles come from [`design-kit/DESIGN.md`](https://github.com/morya-vista/morya-ui/blob/main/design-kit/DESIGN.md); the full variable catalog is in [Design tokens](/docs/design-tokens).
 
 ## Principles
 

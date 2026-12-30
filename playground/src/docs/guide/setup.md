@@ -125,7 +125,7 @@ npx @morya-ui/setup --create my-admin --yes
 | `fixing-accessibility` | 可选 | skills CLI（`ibelick/ui-skills` 最新） | 无障碍审计与定向修复 |
 | `impeccable` | 可选 | skills CLI（`pbakaus/impeccable` 最新） | 命名化 polish / 审计 / 改版 |
 
-目录：[`packages/setup/catalog/skills.json`](https://github.com/morya-space/morya-ui/blob/main/packages/setup/catalog/skills.json)。
+目录：[`packages/setup/catalog/skills.json`](https://github.com/morya-vista/morya-ui/blob/main/packages/setup/catalog/skills.json)。
 
 示例：只补 MCP：
 
@@ -149,7 +149,7 @@ npx @morya-ui/setup ai --skip-template --skip-scripts
 | `.zed/settings.json` | Zed `context_servers`（合并，不覆盖其它设置） |
 | `.mcp.json` | 便携 MCP（Agent Host / 跨工具发现） |
 
-模板源在仓库 [`design-kit/`](https://github.com/morya-space/morya-ui/tree/main/design-kit)。CLI 不调用 `app.use(MoryaUI)`，也不改 `App.vue`。
+模板源在仓库 [`design-kit/`](https://github.com/morya-vista/morya-ui/tree/main/design-kit)。CLI 不调用 `app.use(MoryaUI)`，也不改 `App.vue`。
 
 ## 冲突策略
 

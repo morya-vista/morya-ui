@@ -6,8 +6,8 @@
 
 **Morya UI**（npm：`morya-ui`）的做法是把组件、设计令牌、可交互文档、AI 可检索的知识一起塞进一个包。这篇文章用官方文档站和一个真实搭出来的演示项目 **morya-admin** 来说明它到底能干什么。
 
-- 文档站：<https://morya-space.github.io/morya-ui/>
-- GitHub：<https://github.com/morya-space/morya-ui>
+- 文档站：<https://morya-vista.github.io/morya-ui/>
+- GitHub：<https://github.com/morya-vista/morya-ui>
 - npm：[`morya-ui`](https://www.npmjs.com/package/morya-ui)
 - 演示后台：<https://github.com/morya-space/morya-admin>
 - 在线体验：<https://morya-space.github.io/morya-admin/>
@@ -158,7 +158,7 @@ npx @morya-ui/setup
 npx @morya-ui/setup ai
 ```
 
-更多细节见文档：[快速上手](https://morya-space.github.io/morya-ui/docs/quick-start)、[一键接入](https://morya-space.github.io/morya-ui/docs/setup)。
+更多细节见文档：[快速上手](https://morya-vista.github.io/morya-ui/docs/quick-start)、[一键接入](https://morya-vista.github.io/morya-ui/docs/setup)。
 
 ---
 
@@ -217,7 +217,7 @@ npx @morya-ui/setup ai
 
 也有几件事建议先想清楚：
 
-- 库在 0.x 阶段，发版节奏快。跨 0.y 升级建议先看 [CHANGELOG](https://github.com/morya-space/morya-ui/blob/main/CHANGELOG.md)，0.3 升到 0.4 就有 Button `type`/`color` × `variant` 双轴 API、语义色 `severity` 统一为 `type` 等破坏性变更
+- 库在 0.x 阶段，发版节奏快。跨 0.y 升级建议先看 [CHANGELOG](https://github.com/morya-vista/morya-ui/blob/main/CHANGELOG.md)，0.3 升到 0.4 就有 Button `type`/`color` × `variant` 双轴 API、语义色 `severity` 统一为 `type` 等破坏性变更
 - 图表（工作台的折线、环图）还是要业务侧自绘或接图表库，Morya UI 管的是控件和布局
 - AI 工具链是加分项，不是必选项，日常只装 `morya-ui` 完全够用
 
@@ -229,7 +229,7 @@ Morya UI 把组件、设计令牌、可交互文档、AI 工具链放进了一�
 
 正在选 Vue 3 组件库，或者想给团队补一条「文档 + Agent 可复用」的工程化路径的话，可以按这个顺序试一下：
 
-1. 打开 [文档站](https://morya-space.github.io/morya-ui/) 翻几个组件预览
+1. 打开 [文档站](https://morya-vista.github.io/morya-ui/) 翻几个组件预览
 2. 打开 [morya-admin 在线演示](https://morya-space.github.io/morya-admin/) 直接点一遍，或 clone [仓库](https://github.com/morya-space/morya-admin) 本地 `pnpm i && pnpm dev`
 3. 在自己的业务仓跑一次 `npx @morya-ui/setup`，看看「装库 + AI 配置」是什么体验
 
@@ -239,8 +239,8 @@ Morya UI 把组件、设计令牌、可交互文档、AI 工具链放进了一�
 
 **参考链接**
 
-- 文档站：https://morya-space.github.io/morya-ui/
-- 组件库：https://github.com/morya-space/morya-ui
+- 文档站：https://morya-vista.github.io/morya-ui/
+- 组件库：https://github.com/morya-vista/morya-ui
 - npm：https://www.npmjs.com/package/morya-ui
 - MCP：https://www.npmjs.com/package/@morya-ui/mcp
 - Setup：https://www.npmjs.com/package/@morya-ui/setup

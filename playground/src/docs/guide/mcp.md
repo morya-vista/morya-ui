@@ -234,7 +234,7 @@ import { MButton } from 'morya-ui'
 
 目录与本站同源（组件 `docs/` + 指南 Markdown）。官网文档更新后，维护者重新发布 `@morya-ui/mcp`，客户端通过 `npx -y` 即可拿到新版本。
 
-更多实现细节见仓库内 [packages/ui-mcp/README.md](https://github.com/morya-space/morya-ui/tree/main/packages/ui-mcp)。
+更多实现细节见仓库内 [packages/ui-mcp/README.md](https://github.com/morya-vista/morya-ui/tree/main/packages/ui-mcp)。
 
 ## 下一步
 

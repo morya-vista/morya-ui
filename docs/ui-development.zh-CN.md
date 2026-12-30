@@ -89,9 +89,9 @@ description: 触发动作的按钮
 | `02 / FORM`      | 表单                        |
 | `03 / OVERLAY`   | 浮层                        |
 
-Attrs / `pt` 落点约定见对外页 [样式与 attrs](https://morya-space.github.io/morya-ui/docs/attrs)。写组件文档时：
+Attrs / `pt` 落点约定见对外页 [样式与 attrs](https://morya-vista.github.io/morya-ui/docs/attrs)。写组件文档时：
 
-- Props / Events 表里的 PascalCase 类型名会链到文末「类型」小节或 [API 类型](https://morya-space.github.io/morya-ui/docs/types)；可用 `pnpm docs:sync-type-sections` 从 `types.ts` 补全。
+- Props / Events 表里的 PascalCase 类型名会链到文末「类型」小节或 [API 类型](https://morya-vista.github.io/morya-ui/docs/types)；可用 `pnpm docs:sync-type-sections` 从 `types.ts` 补全。
 - Props 表加上 `pt`（若有）及 DOM 键名。
 - 字段组件：事件在原生控件，其它 fallthrough 在 field 根；`placeholder` / `name` 等优先写 props。
 

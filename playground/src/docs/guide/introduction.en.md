@@ -8,8 +8,8 @@ description: What Morya UI is, who it is for, and how to get started.
 
 **Morya UI** (`morya-ui`) is an **open-source** Vue 3 component library with design tokens, light/dark themes, i18n, and interactive documentation.
 
-- **Docs**: [morya-space.github.io/morya-ui](https://morya-space.github.io/morya-ui/)
-- **Source**: [GitHub](https://github.com/morya-space/morya-ui)
+- **Docs**: [morya-vista.github.io/morya-ui](https://morya-vista.github.io/morya-ui/)
+- **Source**: [GitHub](https://github.com/morya-vista/morya-ui)
 - **npm**: [`morya-ui`](https://www.npmjs.com/package/morya-ui)
 
 ## Why Morya UI
@@ -69,4 +69,4 @@ Pick a tier by time; full guide: [Learning path](/docs/learning-path).
 - [Agent Skill](/docs/agent-skill): `morya-ui-pages` page-generation contract
 - [Agent MCP](/docs/mcp): doc lookup for AI clients
 - [Components](/components): browse all components and APIs
-- [Contributing](https://github.com/morya-space/morya-ui/blob/main/CONTRIBUTING.md)
+- [Contributing](https://github.com/morya-vista/morya-ui/blob/main/CONTRIBUTING.md)

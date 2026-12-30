@@ -147,7 +147,7 @@ Add `morya-ui` to `ssr.noExternal` so `.vue` and CSS side effects resolve correc
 - **Vue 2 is not supported** (Vue 3 SSR only).
 - **IE** is out of scope.
 - Theme `localStorage` persistence is client-only; sync theme via `MConfigProvider` or cookies to avoid flash.
-- Full SSR E2E coverage is evolving; please [open an issue](https://github.com/morya-space/morya-ui/issues) with a minimal repro if you see hydration warnings.
+- Full SSR E2E coverage is evolving; please [open an issue](https://github.com/morya-vista/morya-ui/issues) with a minimal repro if you see hydration warnings.
 
 ## Next
 

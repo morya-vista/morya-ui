@@ -82,9 +82,9 @@ Body in Markdown. Put demos in `docs/demos/*.vue` and reference them:
 
 Prefer UnoCSS utilities for demo layout. Keep `category` identical across locales (English falls back to Chinese). Numeric prefixes control sidebar order (`00 / GUIDE`, `01 / PRIMITIVE`, …).
 
-Attrs / `pt` fallthrough rules: public [Styling & attrs](https://morya-space.github.io/morya-ui/docs/attrs). When documenting:
+Attrs / `pt` fallthrough rules: public [Styling & attrs](https://morya-vista.github.io/morya-ui/docs/attrs). When documenting:
 
-- PascalCase names in Props / Events tables link to the doc Types section or [API types](https://morya-space.github.io/morya-ui/docs/types); run `pnpm docs:sync-type-sections` to backfill from `types.ts`.
+- PascalCase names in Props / Events tables link to the doc Types section or [API types](https://morya-vista.github.io/morya-ui/docs/types); run `pnpm docs:sync-type-sections` to backfill from `types.ts`.
 - List `pt` and DOM part keys when present.
 - For fields: events on the native control, other fallthrough on the field root; prefer props for `placeholder` / `name`.
 

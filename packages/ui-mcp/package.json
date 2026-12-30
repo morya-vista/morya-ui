@@ -5,14 +5,14 @@
   "packageManager": "pnpm@10.12.4",
   "description": "MCP server for morya-ui — component docs, examples, and usage guidance for AI coding agents.",
   "license": "MIT",
-  "homepage": "https://github.com/morya-space/morya-ui/tree/main/packages/ui-mcp#readme",
+  "homepage": "https://github.com/morya-vista/morya-ui/tree/main/packages/ui-mcp#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/morya-space/morya-ui.git",
+    "url": "git+https://github.com/morya-vista/morya-ui.git",
     "directory": "packages/ui-mcp"
   },
   "bugs": {
-    "url": "https://github.com/morya-space/morya-ui/issues"
+    "url": "https://github.com/morya-vista/morya-ui/issues"
   },
   "publishConfig": {
     "access": "public"

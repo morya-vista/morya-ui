@@ -5,13 +5,13 @@
   "packageManager": "pnpm@10.12.4",
   "description": "Open-source Vue 3 component library with design tokens, themes, and interactive docs.",
   "license": "MIT",
-  "homepage": "https://morya-space.github.io/morya-ui/",
+  "homepage": "https://morya-vista.github.io/morya-ui/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/morya-space/morya-ui.git"
+    "url": "git+https://github.com/morya-vista/morya-ui.git"
   },
   "bugs": {
-    "url": "https://github.com/morya-space/morya-ui/issues"
+    "url": "https://github.com/morya-vista/morya-ui/issues"
   },
   "publishConfig": {
     "access": "public"

@@ -2,7 +2,7 @@
 
 [English](./README.md) · [中文](./README.zh-CN.md)
 
-开源项目 `morya-ui` 的维护者文档。对外说明见根目录 [README](../README.zh-CN.md) · [文档站](https://morya-space.github.io/morya-ui/)
+开源项目 `morya-ui` 的维护者文档。对外说明见根目录 [README](../README.zh-CN.md) · [文档站](https://morya-vista.github.io/morya-ui/)
 
 | 文档                                                     | 说明                                                                                                                                                                                              |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,7 +11,7 @@
 | [COMMIT_CONVENTION.md](./COMMIT_CONVENTION.md)           | 提交规范                                                                                                                                                                                          |
 | [ai-composition-roadmap.md](./ai-composition-roadmap.md) | 未来计划：MCP / skill 组合优先路线图                                                                                                                                                              |
 | [component-doc-template.md](./component-doc-template.md) | 组件文档骨架（Phase 1）                                                                                                                                                                           |
-| 对外可发现性                                             | 文档站 `sitemap.xml` / `llms.txt` / [/docs/for-agents](https://morya-space.github.io/morya-ui/docs/for-agents)；CI `pnpm check:docs-skeleton` / `check:docs-smoke` / `check:size` / `test:visual` |
+| 对外可发现性                                             | 文档站 `sitemap.xml` / `llms.txt` / [/docs/for-agents](https://morya-vista.github.io/morya-ui/docs/for-agents)；CI `pnpm check:docs-skeleton` / `check:docs-smoke` / `check:size` / `test:visual` |
 | [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md)        | 参与贡献                                                                                                                                                                                          |
 
 对外：

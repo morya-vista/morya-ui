@@ -8,8 +8,8 @@ description: Morya UI 是什么、适合谁用、如何开始。
 
 **Morya UI**（`morya-ui`）是一套**开源**的 Vue 3 组件库，内置设计令牌、亮暗主题、国际化与交互式文档。
 
-- **文档站**：[morya-space.github.io/morya-ui](https://morya-space.github.io/morya-ui/)
-- **源码**：[GitHub](https://github.com/morya-space/morya-ui)
+- **文档站**：[morya-vista.github.io/morya-ui](https://morya-vista.github.io/morya-ui/)
+- **源码**：[GitHub](https://github.com/morya-vista/morya-ui)
 - **npm**：[`morya-ui`](https://www.npmjs.com/package/morya-ui)
 
 ## 为什么选择 Morya UI
@@ -69,4 +69,4 @@ pnpm add morya-ui
 - [Agent Skill](/docs/agent-skill)：`morya-ui-pages` 页面生成约定
 - [Agent MCP](/docs/mcp)：AI 客户端文档检索
 - [组件](/components)：浏览全部组件与 API
-- [参与贡献](https://github.com/morya-space/morya-ui/blob/main/CONTRIBUTING.zh-CN.md)
+- [参与贡献](https://github.com/morya-vista/morya-ui/blob/main/CONTRIBUTING.zh-CN.md)

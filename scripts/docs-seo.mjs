@@ -25,7 +25,7 @@ const MarkdownIt = require("markdown-it");
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 
-export const SITE_ORIGIN = "https://morya-space.github.io/morya-ui";
+export const SITE_ORIGIN = "https://morya-vista.github.io/morya-ui";
 export const DEFAULT_DESCRIPTION =
   "Morya UI — open-source Vue 3 component library with 90+ components, design tokens, light/dark themes, TypeScript, and interactive documentation.";
 

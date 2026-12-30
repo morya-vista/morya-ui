@@ -28,9 +28,9 @@ npx @morya-ui/setup ai --editors=cursor,vscode
 
 完整说明（flags、冲突策略）：
 
-- 文档站：[一键接入](https://morya-space.github.io/morya-ui/docs/setup)
-- AI 流程：[AI 接入](https://morya-space.github.io/morya-ui/docs/ai-setup)
-- Skill 说明：[Agent Skill](https://morya-space.github.io/morya-ui/docs/agent-skill)
+- 文档站：[一键接入](https://morya-vista.github.io/morya-ui/docs/setup)
+- AI 流程：[AI 接入](https://morya-vista.github.io/morya-ui/docs/ai-setup)
+- Skill 说明：[Agent Skill](https://morya-vista.github.io/morya-ui/docs/agent-skill)
 - 包 README：[`packages/setup/README.md`](../packages/setup/README.md)
 
 手动合并本目录亦可（见下方步骤）。
@@ -84,7 +84,7 @@ npx @morya-ui/setup ai --editors=cursor,vscode
 
 5. 生成页面前让 AI 先读 `DESIGN.md`（及 `AGENTS.md`）；有参考时用 MCP `map_reference` / `get_page_snippet`。
 
-6. **（推荐）** 若客户端支持 Agent Skills，至少保留 `.agents/skills/morya-ui-pages/`；可选 companion 见 setup `--skills`。说明见文档站 [Agent Skill](https://morya-space.github.io/morya-ui/docs/agent-skill)；与 `.cursor/rules` 互补（rules 偏 Cursor 常驻，skill / `AGENTS.md` 偏跨编辑器）。
+6. **（推荐）** 若客户端支持 Agent Skills，至少保留 `.agents/skills/morya-ui-pages/`；可选 companion 见 setup `--skills`。说明见文档站 [Agent Skill](https://morya-vista.github.io/morya-ui/docs/agent-skill)；与 `.cursor/rules` 互补（rules 偏 Cursor 常驻，skill / `AGENTS.md` 偏跨编辑器）。
 
 ## 与组件库的关系
 

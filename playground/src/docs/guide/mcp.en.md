@@ -237,7 +237,7 @@ import { MButton } from 'morya-ui'
 
 The catalog is generated from the same sources as this site (component `docs/` + guide Markdown). After docs change, maintainers republish `@morya-ui/mcp`; clients using `npx -y` pick up the new release.
 
-Implementation notes live in [packages/ui-mcp/README.md](https://github.com/morya-space/morya-ui/tree/main/packages/ui-mcp).
+Implementation notes live in [packages/ui-mcp/README.md](https://github.com/morya-vista/morya-ui/tree/main/packages/ui-mcp).
 
 ## Next steps
 

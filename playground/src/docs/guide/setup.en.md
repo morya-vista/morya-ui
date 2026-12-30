@@ -125,7 +125,7 @@ Template files are **not** overwritten by default; use `--force` for templates a
 | `fixing-accessibility` | optional | skills CLI (`ibelick/ui-skills`, latest) | A11y audit and targeted fixes |
 | `impeccable` | optional | skills CLI (`pbakaus/impeccable`, latest) | Named polish / audit / redesign |
 
-Catalog: [`packages/setup/catalog/skills.json`](https://github.com/morya-space/morya-ui/blob/main/packages/setup/catalog/skills.json).
+Catalog: [`packages/setup/catalog/skills.json`](https://github.com/morya-vista/morya-ui/blob/main/packages/setup/catalog/skills.json).
 
 Example: MCP only:
 
@@ -149,7 +149,7 @@ npx @morya-ui/setup ai --skip-template --skip-scripts
 | `.zed/settings.json` | Zed `context_servers` (merged; other settings kept) |
 | `.mcp.json` | Portable MCP (Agent Host / cross-tool discovery) |
 
-Template source: [`design-kit/`](https://github.com/morya-space/morya-ui/tree/main/design-kit). The CLI does not call `app.use(MoryaUI)` or edit `App.vue`.
+Template source: [`design-kit/`](https://github.com/morya-vista/morya-ui/tree/main/design-kit). The CLI does not call `app.use(MoryaUI)` or edit `App.vue`.
 
 ## Conflict policy
 

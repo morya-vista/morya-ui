@@ -156,7 +156,7 @@ createApp(/* ... */)
 - **不支持 Vue 2**；SSR 仅适用于 Vue 3。
 - **IE** 不在支持范围内（与 Vue 3 一致）。
 - 主题 `localStorage` 持久化仅在浏览器生效；SSR 首屏使用 `MConfigProvider` 或 cookie 同步主题可避免闪动。
-- 全量 E2E SSR 回归仍在完善；若遇到 hydration 警告，请提供最小复现并 [提 Issue](https://github.com/morya-space/morya-ui/issues)。
+- 全量 E2E SSR 回归仍在完善；若遇到 hydration 警告，请提供最小复现并 [提 Issue](https://github.com/morya-vista/morya-ui/issues)。
 
 ## 下一步
 

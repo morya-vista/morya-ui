@@ -1,5 +1,5 @@
 ﻿<p align="center">
-  <a href="https://morya-space.github.io/morya-ui/">
+  <a href="https://morya-vista.github.io/morya-ui/">
     <img src="./assets/logo.svg" alt="Morya UI" width="96" height="96" />
   </a>
 </p>
@@ -17,17 +17,17 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/morya-ui"><img src="https://img.shields.io/npm/v/morya-ui?style=flat-square" alt="npm version" /></a>
   <a href="https://www.npmjs.com/package/morya-ui"><img src="https://img.shields.io/npm/dm/morya-ui?style=flat-square" alt="npm downloads" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/morya-space/morya-ui?style=flat-square" alt="license" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/morya-vista/morya-ui?style=flat-square" alt="license" /></a>
   <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white" alt="Vue 3" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
 </p>
 
 <p align="center">
-  <a href="https://morya-space.github.io/morya-ui/"><b>文档站</b></a>
+  <a href="https://morya-vista.github.io/morya-ui/"><b>文档站</b></a>
   ·
-  <a href="https://morya-space.github.io/morya-ui/components">组件</a>
+  <a href="https://morya-vista.github.io/morya-ui/components">组件</a>
   ·
-  <a href="https://github.com/morya-space/morya-ui/issues">Issues</a>
+  <a href="https://github.com/morya-vista/morya-ui/issues">Issues</a>
   ·
   <a href="./CHANGELOG.md">更新日志</a>
 </p>
@@ -64,20 +64,20 @@
 
 ### SSR 与元框架
 
-兼容 **Nuxt 3**、**Astro + Vue**、**Vite SSR** 等场景；提供 [`@morya-ui/nuxt`](./packages/nuxt) 模块，详见 [SSR 指南](https://morya-space.github.io/morya-ui/docs/ssr)。
+兼容 **Nuxt 3**、**Astro + Vue**、**Vite SSR** 等场景；提供 [`@morya-ui/nuxt`](./packages/nuxt) 模块，详见 [SSR 指南](https://morya-vista.github.io/morya-ui/docs/ssr)。
 
 ## 文档
 
-**https://morya-space.github.io/morya-ui/**
+**https://morya-vista.github.io/morya-ui/**
 
 | 章节 | 链接 |
 | --- | --- |
-| 快速上手 | [指南](https://morya-space.github.io/morya-ui/docs/quick-start) |
-| 主题 | [主题](https://morya-space.github.io/morya-ui/docs/theme) |
-| 全局配置 | [配置](https://morya-space.github.io/morya-ui/docs/config) |
-| SSR | [Nuxt / Astro / Vite SSR](https://morya-space.github.io/morya-ui/docs/ssr) |
-| 组件 | [目录](https://morya-space.github.io/morya-ui/components) |
-| 更新日志 | [版本](https://morya-space.github.io/morya-ui/changelog) |
+| 快速上手 | [指南](https://morya-vista.github.io/morya-ui/docs/quick-start) |
+| 主题 | [主题](https://morya-vista.github.io/morya-ui/docs/theme) |
+| 全局配置 | [配置](https://morya-vista.github.io/morya-ui/docs/config) |
+| SSR | [Nuxt / Astro / Vite SSR](https://morya-vista.github.io/morya-ui/docs/ssr) |
+| 组件 | [目录](https://morya-vista.github.io/morya-ui/components) |
+| 更新日志 | [版本](https://morya-vista.github.io/morya-ui/changelog) |
 
 ## 安装
 
@@ -123,7 +123,7 @@ import { createMoryaUI, zhCN } from 'morya-ui'
 createApp(App).use(createMoryaUI({ locale: zhCN })).mount('#app')
 ```
 
-完整接入方式、Vite 解析器与主题 API 见 [快速上手](https://morya-space.github.io/morya-ui/docs/quick-start)。
+完整接入方式、Vite 解析器与主题 API 见 [快速上手](https://morya-vista.github.io/morya-ui/docs/quick-start)。
 
 ## 生态
 

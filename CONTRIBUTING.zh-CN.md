@@ -6,14 +6,14 @@
 
 ## 贡献方式
 
-- 报告 Bug — 在 [Issues](https://github.com/morya-space/morya-ui/issues) 中提供复现步骤。
+- 报告 Bug — 在 [Issues](https://github.com/morya-vista/morya-ui/issues) 中提供复现步骤。
 - 功能建议 — 先在 Issue 中描述使用场景与期望 API。
 - 改进文档 — 修正笔误、补充指南或示例，欢迎 PR。
 - 提交代码 — Bug 修复与组件增强均可。
 
 ## 开始之前
 
-1. 阅读 [在线文档](https://morya-space.github.io/morya-ui/)。
+1. 阅读 [在线文档](https://morya-vista.github.io/morya-ui/)。
 2. 本地环境见 [开发指南](./docs/DEVELOPMENT.zh-CN.md)。
 3. 提交信息遵循 [Conventional Commits](./docs/COMMIT_CONVENTION.md)。
 
@@ -32,4 +32,4 @@
 
 ## 有疑问？
 
-如果不确定改动是否合适，请先 [提 Issue](https://github.com/morya-space/morya-ui/issues) 讨论，避免在大改动上白费功夫。
+如果不确定改动是否合适，请先 [提 Issue](https://github.com/morya-vista/morya-ui/issues) 讨论，避免在大改动上白费功夫。

@@ -4,10 +4,10 @@ One-shot setup for consumer Vue projects using [`morya-ui`](https://www.npmjs.co
 
 Docs (zh/en):
 
-- [One-shot setup](https://morya-space.github.io/morya-ui/docs/setup) — CLI commands and options
-- [AI setup](https://morya-space.github.io/morya-ui/docs/ai-setup) — Agent workflow
-- [Agent Skill](https://morya-space.github.io/morya-ui/docs/agent-skill) — `morya-ui-pages` behavior
-- [Quick start](https://morya-space.github.io/morya-ui/docs/quick-start) — install and first component
+- [One-shot setup](https://morya-vista.github.io/morya-ui/docs/setup) — CLI commands and options
+- [AI setup](https://morya-vista.github.io/morya-ui/docs/ai-setup) — Agent workflow
+- [Agent Skill](https://morya-vista.github.io/morya-ui/docs/agent-skill) — `morya-ui-pages` behavior
+- [Quick start](https://morya-vista.github.io/morya-ui/docs/quick-start) — install and first component
 
 Installs / upgrades the UI library and any existing `@morya-ui/*` packages to **latest**, copies first-party Agent skills / Cursor rules / design docs from `design-kit`, installs optional companion skills at **latest** via the [skills CLI](https://skills.sh/), merges MCP for [`@morya-ui/mcp`](https://www.npmjs.com/package/@morya-ui/mcp) across Cursor / VS Code / Zed (plus portable `.mcp.json`), and injects `import 'morya-ui/styles.css'`.
 
@@ -192,6 +192,6 @@ Shared server payload:
 
 VS Code entries also set `"type": "stdio"`. Root `.mcp.json` is always written when MCP is not skipped (useful for Agent Host / cross-tool discovery).
 
-Claude Code / Windsurf / other clients: configure manually with the same `command` / `args` (see [Agent MCP](https://morya-space.github.io/morya-ui/docs/mcp)).
+Claude Code / Windsurf / other clients: configure manually with the same `command` / `args` (see [Agent MCP](https://morya-vista.github.io/morya-ui/docs/mcp)).
 
 Reload MCP in your editor after install.
