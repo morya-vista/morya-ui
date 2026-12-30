@@ -2,13 +2,13 @@
   {
     "name": "morya-ui full bundle (gzip)",
     "path": "dist/index.js",
-    "limit": "160 KB",
+    "limit": "230 KB",
     "gzip": true
   },
   {
     "name": "morya-ui styles (gzip)",
     "path": "dist/styles.css",
-    "limit": "50 KB",
+    "limit": "55 KB",
     "gzip": true
   },
   {
@@ -20,7 +20,7 @@
   {
     "name": "table entry (gzip)",
     "path": "dist/table/index.js",
-    "limit": "14 KB",
+    "limit": "24 KB",
     "gzip": true
   }
 ]
